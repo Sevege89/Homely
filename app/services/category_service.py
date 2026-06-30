@@ -10,3 +10,6 @@ class CategoryService:
 
     async def get_all(self) -> list[Category]:
         return await self._repository.get_all()
+
+    async def get_by_callback_data(self, callback_data: str) -> Category | None:
+        return await self._repository.get_by_callback_data(callback_data)

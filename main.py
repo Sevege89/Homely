@@ -3,7 +3,7 @@ import asyncio
 from aiogram import Bot, Dispatcher
 
 from app.database.init_db import create_database
-from app.database.seed import seed_categories
+from app.database.seed import seed_categories, seed_dishes
 from app.handlers.categories import router as categories_router
 from app.handlers.menu import router as menu_router
 from app.handlers.start import router as start_router
@@ -14,13 +14,14 @@ async def main() -> None:
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher()
 
-    # Создаем таблицы в базе данных
+    # Создаем таблицы
     await create_database()
 
-    # Заполняем базу начальными данными
+    # Заполняем начальными данными
     await seed_categories()
+    await seed_dishes()
 
-    # Регистрируем роутеры
+    # Подключаем роутеры
     dp.include_router(start_router)
     dp.include_router(menu_router)
     dp.include_router(categories_router)
