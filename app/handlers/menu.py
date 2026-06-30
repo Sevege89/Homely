@@ -1,6 +1,7 @@
 from aiogram import F, Router
 from aiogram.types import Message
 
+from app.constants.buttons import MENU_BUTTON
 from app.constants.texts import MENU_TEXT
 from app.keyboards.menu_keyboard import get_menu_keyboard
 from app.services.category_service import CategoryService
@@ -8,7 +9,7 @@ from app.services.category_service import CategoryService
 router = Router()
 
 
-@router.message(F.text == "🍔 Меню")
+@router.message(F.text == MENU_BUTTON)
 async def menu_handler(message: Message) -> None:
     service = CategoryService()
 
