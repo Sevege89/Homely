@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.database.session import session_factory
 from app.models.cart_item import CartItem
@@ -12,7 +13,9 @@ class CartRepository:
 
         async with session_factory() as session:
             result = await session.execute(
-                select(CartItem).where(CartItem.user_id == user_id)
+                select(CartItem)
+                .options(selectinload(CartItem.dish))
+                .where(CartItem.user_id == user_id)
             )
 
             return list(result.scalars().all())
@@ -26,7 +29,9 @@ class CartRepository:
 
         async with session_factory() as session:
             result = await session.execute(
-                select(CartItem).where(
+                select(CartItem)
+                .options(selectinload(CartItem.dish))
+                .where(
                     CartItem.user_id == user_id,
                     CartItem.dish_id == dish_id,
                 )

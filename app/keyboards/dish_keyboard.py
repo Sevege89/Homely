@@ -1,6 +1,11 @@
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from app.constants.callbacks import ADD_DISH, BACK_TO_CATEGORIES, REMOVE_DISH
+from app.constants.callbacks import (
+    ADD_DISH,
+    BACK_TO_CATEGORIES,
+    OPEN_CART,
+    REMOVE_DISH,
+)
 from app.models.dish import Dish
 
 
@@ -9,6 +14,8 @@ def get_dish_keyboard(
     index: int,
     total: int,
     quantity: int = 0,
+    cart_quantity: int = 0,
+    cart_total_price: int = 0,
 ) -> InlineKeyboardMarkup:
     keyboard = []
 
@@ -59,6 +66,17 @@ def get_dish_keyboard(
 
     if navigation:
         keyboard.append(navigation)
+
+    if cart_quantity > 0:
+        formatted_total = f"{cart_total_price:,}".replace(",", " ")
+        keyboard.append(
+            [
+                InlineKeyboardButton(
+                    text=f"🛒 Оформить • {cart_quantity} шт • {formatted_total} ₫",
+                    callback_data=OPEN_CART,
+                )
+            ]
+        )
 
     keyboard.append(
         [

@@ -28,6 +28,7 @@ async def next_dish_handler(callback: CallbackQuery) -> None:
     dish = dishes[next_index]
 
     quantity = await cart_service.get_quantity(user_id, dish.id)
+    cart_quantity, cart_total_price = await cart_service.get_cart_summary(user_id)
 
     text = DishCardService.build(
         dish=dish,
@@ -40,6 +41,8 @@ async def next_dish_handler(callback: CallbackQuery) -> None:
         index=next_index,
         total=len(dishes),
         quantity=quantity,
+        cart_quantity=cart_quantity,
+        cart_total_price=cart_total_price,
     )
 
     await callback.message.edit_text(text=text, reply_markup=keyboard)
@@ -64,6 +67,7 @@ async def previous_dish_handler(callback: CallbackQuery) -> None:
     dish = dishes[previous_index]
 
     quantity = await cart_service.get_quantity(user_id, dish.id)
+    cart_quantity, cart_total_price = await cart_service.get_cart_summary(user_id)
 
     text = DishCardService.build(
         dish=dish,
@@ -76,6 +80,8 @@ async def previous_dish_handler(callback: CallbackQuery) -> None:
         index=previous_index,
         total=len(dishes),
         quantity=quantity,
+        cart_quantity=cart_quantity,
+        cart_total_price=cart_total_price,
     )
 
     await callback.message.edit_text(text=text, reply_markup=keyboard)

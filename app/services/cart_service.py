@@ -45,5 +45,17 @@ class CartService:
     async def get_user_cart(self, user_id: int) -> list[CartItem]:
         return await self._repository.get_user_cart(user_id)
 
+    async def get_cart_summary(self, user_id: int) -> tuple[int, int]:
+        cart_items = await self.get_user_cart(user_id)
+
+        total_quantity = 0
+        total_price = 0
+
+        for item in cart_items:
+            total_quantity += item.quantity
+            total_price += item.quantity * item.dish.price
+
+        return total_quantity, total_price
+
     async def clear(self, user_id: int) -> None:
         await self._repository.clear(user_id)

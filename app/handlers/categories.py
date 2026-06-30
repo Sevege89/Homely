@@ -31,6 +31,8 @@ async def back_to_categories_handler(callback: CallbackQuery) -> None:
 async def category_handler(callback: CallbackQuery) -> None:
     await callback.answer()
 
+    user_id = callback.from_user.id
+
     category_service = CategoryService()
     dish_service = DishService()
     cart_service = CartService()
@@ -51,7 +53,9 @@ async def category_handler(callback: CallbackQuery) -> None:
         return
 
     dish = dishes[0]
-    quantity = await cart_service.get_quantity(callback.from_user.id, dish.id)
+
+    quantity = await cart_service.get_quantity(user_id, dish.id)
+    cart_quantity, cart_total_price = await cart_service.get_cart_summary(user_id)
 
     text = DishCardService.build(
         dish=dish,
@@ -64,6 +68,8 @@ async def category_handler(callback: CallbackQuery) -> None:
         index=0,
         total=len(dishes),
         quantity=quantity,
+        cart_quantity=cart_quantity,
+        cart_total_price=cart_total_price,
     )
 
     await callback.message.edit_text(

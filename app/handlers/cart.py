@@ -1,18 +1,61 @@
 from aiogram import F, Router
 from aiogram.types import CallbackQuery
 
-from app.constants.callbacks import ADD_DISH, REMOVE_DISH
+from app.constants.callbacks import ADD_DISH, CLEAR_CART, OPEN_CART, REMOVE_DISH
+from app.keyboards.cart_keyboard import get_cart_keyboard
 from app.keyboards.dish_keyboard import get_dish_keyboard
 from app.services.cart_service import CartService
+from app.services.cart_view_service import CartViewService
 from app.services.dish_card_service import DishCardService
 from app.services.dish_service import DishService
 
 router = Router()
 
 
+@router.callback_query(F.data == OPEN_CART)
+async def open_cart_handler(callback: CallbackQuery) -> None:
+    await callback.answer()
+
+    user_id = callback.from_user.id
+
+    cart_service = CartService()
+    cart_items = await cart_service.get_user_cart(user_id)
+
+    text = CartViewService.build(cart_items)
+
+    await callback.message.edit_text(
+        text=text,
+        reply_markup=get_cart_keyboard(),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data == CLEAR_CART)
+async def clear_cart_handler(callback: CallbackQuery) -> None:
+    await callback.answer("🗑 Корзина очищена")
+
+    user_id = callback.from_user.id
+
+    cart_service = CartService()
+    await cart_service.clear(user_id)
+
+    text = CartViewService.build([])
+
+    await callback.message.edit_text(
+        text=text,
+        reply_markup=get_cart_keyboard(),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data == "checkout")
+async def checkout_handler(callback: CallbackQuery) -> None:
+    await callback.answer("🚧 Оформление заказа скоро добавим")
+
+
 @router.callback_query(F.data.startswith(f"{ADD_DISH}:"))
 async def add_dish_handler(callback: CallbackQuery) -> None:
-    await callback.answer("✅ Добавлено в корзину")
+    await callback.answer()
 
     _, dish_id, category_id, index = callback.data.split(":")
 
@@ -28,6 +71,7 @@ async def add_dish_handler(callback: CallbackQuery) -> None:
     dishes = await dish_service.get_by_category_id(category_id)
 
     dish = dishes[index]
+    cart_quantity, cart_total_price = await cart_service.get_cart_summary(user_id)
 
     text = DishCardService.build(dish=dish, index=index, total=len(dishes))
 
@@ -36,6 +80,8 @@ async def add_dish_handler(callback: CallbackQuery) -> None:
         index=index,
         total=len(dishes),
         quantity=cart_item.quantity,
+        cart_quantity=cart_quantity,
+        cart_total_price=cart_total_price,
     )
 
     await callback.message.edit_text(text=text, reply_markup=keyboard)
@@ -43,7 +89,7 @@ async def add_dish_handler(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith(f"{REMOVE_DISH}:"))
 async def remove_dish_handler(callback: CallbackQuery) -> None:
-    await callback.answer("➖ Убрано из корзины")
+    await callback.answer()
 
     _, dish_id, category_id, index = callback.data.split(":")
 
@@ -60,6 +106,7 @@ async def remove_dish_handler(callback: CallbackQuery) -> None:
 
     dish = dishes[index]
     quantity = cart_item.quantity if cart_item else 0
+    cart_quantity, cart_total_price = await cart_service.get_cart_summary(user_id)
 
     text = DishCardService.build(dish=dish, index=index, total=len(dishes))
 
@@ -68,6 +115,8 @@ async def remove_dish_handler(callback: CallbackQuery) -> None:
         index=index,
         total=len(dishes),
         quantity=quantity,
+        cart_quantity=cart_quantity,
+        cart_total_price=cart_total_price,
     )
 
     await callback.message.edit_text(text=text, reply_markup=keyboard)
