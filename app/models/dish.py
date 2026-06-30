@@ -6,6 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.base import Base
 
 if TYPE_CHECKING:
+    from app.models.cart_item import CartItem
     from app.models.category import Category
 
 
@@ -43,4 +44,8 @@ class Dish(Base):
 
     category: Mapped["Category"] = relationship(
         back_populates="dishes",
+    )
+
+    cart_items: Mapped[list["CartItem"]] = relationship(
+        back_populates="dish",
     )
