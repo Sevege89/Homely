@@ -1,30 +1,19 @@
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-menu_keyboard = InlineKeyboardMarkup(
-    inline_keyboard=[
-        [
-            InlineKeyboardButton(
-                text="🍔 Бургеры",
-                callback_data="category_burgers",
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                text="🍕 Пицца",
-                callback_data="category_pizza",
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                text="🍟 Закуски",
-                callback_data="category_snacks",
-            )
-        ],
-        [
-            InlineKeyboardButton(
-                text="🥤 Напитки",
-                callback_data="category_drinks",
-            )
-        ],
-    ]
-)
+from app.models.category import Category
+
+
+def get_menu_keyboard(categories: list[Category]) -> InlineKeyboardMarkup:
+    inline_keyboard = []
+
+    for category in categories:
+        inline_keyboard.append(
+            [
+                InlineKeyboardButton(
+                    text=f"{category.emoji} {category.name}",
+                    callback_data=category.callback_data,
+                )
+            ]
+        )
+
+    return InlineKeyboardMarkup(inline_keyboard=inline_keyboard)
