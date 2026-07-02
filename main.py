@@ -4,6 +4,7 @@ from aiogram import Bot, Dispatcher
 
 from app.database.init_db import create_database
 from app.database.seed import seed_categories, seed_dishes
+from app.handlers.admin import router as admin_router
 from app.handlers.cart import router as cart_router
 from app.handlers.categories import router as categories_router
 from app.handlers.menu import router as menu_router
@@ -16,19 +17,17 @@ async def main() -> None:
     bot = Bot(token=BOT_TOKEN)
     dp = Dispatcher()
 
-    # Создаем таблицы
     await create_database()
 
-    # Заполняем начальными данными
     await seed_categories()
     await seed_dishes()
 
-    # Подключаем роутеры
     dp.include_router(start_router)
     dp.include_router(menu_router)
     dp.include_router(categories_router)
     dp.include_router(navigation_router)
     dp.include_router(cart_router)
+    dp.include_router(admin_router)
 
     print("✅ Бот успешно запущен")
 

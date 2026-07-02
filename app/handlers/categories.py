@@ -1,4 +1,5 @@
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery
 
 from app.constants.callbacks import BACK_TO_CATEGORIES
@@ -9,6 +10,7 @@ from app.services.cart_service import CartService
 from app.services.category_service import CategoryService
 from app.services.dish_card_service import DishCardService
 from app.services.dish_service import DishService
+from app.states.active_menu import set_active_menu_message_id
 
 router = Router()
 
@@ -20,11 +22,22 @@ async def back_to_categories_handler(callback: CallbackQuery) -> None:
     category_service = CategoryService()
     categories = await category_service.get_all()
 
-    await callback.message.edit_text(
-        text=MENU_TEXT,
-        reply_markup=get_menu_keyboard(categories),
-        parse_mode="HTML",
-    )
+    if callback.message:
+        try:
+            await callback.message.delete()
+        except TelegramBadRequest:
+            pass
+
+        sent_message = await callback.message.answer(
+            text=MENU_TEXT,
+            reply_markup=get_menu_keyboard(categories),
+            parse_mode="HTML",
+        )
+
+        set_active_menu_message_id(
+            user_id=callback.from_user.id,
+            message_id=sent_message.message_id,
+        )
 
 
 @router.callback_query(F.data.startswith("category_"))
@@ -40,16 +53,18 @@ async def category_handler(callback: CallbackQuery) -> None:
     category = await category_service.get_by_callback_data(callback.data)
 
     if category is None:
-        await callback.message.edit_text("Категория не найдена.")
+        if callback.message:
+            await callback.message.edit_text("Категория не найдена.")
         return
 
     dishes = await dish_service.get_by_category_id(category.id)
 
     if not dishes:
-        await callback.message.edit_text(
-            text=f"{category.emoji} <b>{category.name}</b>\n\nПока здесь нет блюд.",
-            parse_mode="HTML",
-        )
+        if callback.message:
+            await callback.message.edit_text(
+                text=f"{category.emoji} <b>{category.name}</b>\n\nПока здесь нет блюд.",
+                parse_mode="HTML",
+            )
         return
 
     dish = dishes[0]
@@ -72,7 +87,9 @@ async def category_handler(callback: CallbackQuery) -> None:
         cart_total_price=cart_total_price,
     )
 
-    await callback.message.edit_text(
+    await DishCardService.send_or_replace(
+        callback=callback,
+        dish=dish,
         text=text,
-        reply_markup=keyboard,
+        keyboard=keyboard,
     )

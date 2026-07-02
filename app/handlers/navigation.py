@@ -45,7 +45,12 @@ async def next_dish_handler(callback: CallbackQuery) -> None:
         cart_total_price=cart_total_price,
     )
 
-    await callback.message.edit_text(text=text, reply_markup=keyboard)
+    await DishCardService.send_or_replace(
+        callback=callback,
+        dish=dish,
+        text=text,
+        keyboard=keyboard,
+    )
 
 
 @router.callback_query(F.data.startswith("prev:"))
@@ -84,4 +89,9 @@ async def previous_dish_handler(callback: CallbackQuery) -> None:
         cart_total_price=cart_total_price,
     )
 
-    await callback.message.edit_text(text=text, reply_markup=keyboard)
+    await DishCardService.send_or_replace(
+        callback=callback,
+        dish=dish,
+        text=text,
+        keyboard=keyboard,
+    )
