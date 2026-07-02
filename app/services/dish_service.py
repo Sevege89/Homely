@@ -33,5 +33,45 @@ class DishService:
             photo=photo,
         )
 
+    async def update_name(
+        self,
+        dish_id: int,
+        name: str,
+    ) -> Dish | None:
+        return await self._repository.update_name(
+            dish_id=dish_id,
+            name=name,
+        )
+
+    async def update_description(
+        self,
+        dish_id: int,
+        description: str,
+    ) -> Dish | None:
+        return await self._repository.update_description(
+            dish_id=dish_id,
+            description=description,
+        )
+
+    async def update_price(
+        self,
+        dish_id: int,
+        price: int,
+    ) -> Dish | None:
+        return await self._repository.update_price(
+            dish_id=dish_id,
+            price=price,
+        )
+
+    async def update_photo(
+        self,
+        dish_id: int,
+        photo: str | None,
+    ) -> Dish | None:
+        return await self._repository.update_photo(
+            dish_id=dish_id,
+            photo=photo,
+        )
+
     async def delete_by_id(self, dish_id: int) -> bool:
         return await self._repository.delete_by_id(dish_id)

@@ -14,7 +14,7 @@ from app.screens.admin_dish_screen import AdminDishScreen
 from app.services.admin_service import AdminService
 from app.services.category_service import CategoryService
 from app.services.dish_service import DishService
-from app.states.admin_dish import AddDishState
+from app.states.admin_dish import AddDishState, EditDishState
 
 router = Router()
 
@@ -39,6 +39,380 @@ async def show_dish_list(message: Message) -> None:
         "📋 Список блюд\n\nНажмите на блюдо, чтобы удалить его:",
         reply_markup=get_admin_dishes_keyboard(dishes),
     )
+
+
+@router.callback_query(F.data.startswith("admin_edit_dish_name:"))
+async def start_edit_dish_name(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await callback.answer()
+
+    _, dish_id, category_id = callback.data.split(":")
+    dish_id = int(dish_id)
+    category_id = int(category_id)
+
+    dish_service = DishService()
+    dish = await dish_service.get_by_id(dish_id)
+
+    if dish is None:
+        if callback.message:
+            await callback.message.edit_text("Блюдо не найдено.")
+        return
+
+    await state.clear()
+    await state.set_state(EditDishState.name)
+    await state.update_data(dish_id=dish_id, category_id=category_id)
+
+    if callback.message:
+        await callback.message.edit_text(
+            f"✏️ Текущее название:\n\n"
+            f"<b>{dish.name}</b>\n\n"
+            "Введите новое название:",
+            reply_markup=AdminDishScreen.build_cancel_keyboard(
+                dish_id=dish_id,
+                category_id=category_id,
+            ),
+            parse_mode="HTML",
+        )
+
+
+@router.message(EditDishState.name)
+async def finish_edit_dish_name(
+    message: Message,
+    state: FSMContext,
+) -> None:
+    if not message.text:
+        await message.answer("Введите название текстом.")
+        return
+
+    data = await state.get_data()
+    dish_id = data["dish_id"]
+    category_id = data["category_id"]
+
+    dish_service = DishService()
+    dish = await dish_service.update_name(
+        dish_id=dish_id,
+        name=message.text.strip(),
+    )
+
+    await state.clear()
+
+    if dish is None:
+        await message.answer("Блюдо не найдено.")
+        return
+
+    await message.answer(
+        "✅ Название обновлено.",
+        reply_markup=get_admin_keyboard(),
+    )
+
+    await message.answer(
+        text=AdminDishScreen.build_text(dish),
+        reply_markup=AdminDishScreen.build_keyboard(
+            dish=dish,
+            category_id=category_id,
+        ),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("admin_edit_dish_description:"))
+async def start_edit_dish_description(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await callback.answer()
+
+    _, dish_id, category_id = callback.data.split(":")
+    dish_id = int(dish_id)
+    category_id = int(category_id)
+
+    dish_service = DishService()
+    dish = await dish_service.get_by_id(dish_id)
+
+    if dish is None:
+        if callback.message:
+            await callback.message.edit_text("Блюдо не найдено.")
+        return
+
+    await state.clear()
+    await state.set_state(EditDishState.description)
+    await state.update_data(dish_id=dish_id, category_id=category_id)
+
+    if callback.message:
+        await callback.message.edit_text(
+            f"📝 Текущее описание:\n\n"
+            f"{dish.description}\n\n"
+            "Введите новое описание:",
+            reply_markup=AdminDishScreen.build_cancel_keyboard(
+                dish_id=dish_id,
+                category_id=category_id,
+            ),
+        )
+
+
+@router.message(EditDishState.description)
+async def finish_edit_dish_description(
+    message: Message,
+    state: FSMContext,
+) -> None:
+    if not message.text:
+        await message.answer("Введите описание текстом.")
+        return
+
+    data = await state.get_data()
+    dish_id = data["dish_id"]
+    category_id = data["category_id"]
+
+    dish_service = DishService()
+    dish = await dish_service.update_description(
+        dish_id=dish_id,
+        description=message.text.strip(),
+    )
+
+    await state.clear()
+
+    if dish is None:
+        await message.answer("Блюдо не найдено.")
+        return
+
+    await message.answer(
+        "✅ Описание обновлено.",
+        reply_markup=get_admin_keyboard(),
+    )
+
+    await message.answer(
+        text=AdminDishScreen.build_text(dish),
+        reply_markup=AdminDishScreen.build_keyboard(
+            dish=dish,
+            category_id=category_id,
+        ),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("admin_edit_dish_price:"))
+async def start_edit_dish_price(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await callback.answer()
+
+    _, dish_id, category_id = callback.data.split(":")
+    dish_id = int(dish_id)
+    category_id = int(category_id)
+
+    dish_service = DishService()
+    dish = await dish_service.get_by_id(dish_id)
+
+    if dish is None:
+        if callback.message:
+            await callback.message.edit_text("Блюдо не найдено.")
+        return
+
+    formatted_price = f"{dish.price:,}".replace(",", " ")
+
+    await state.clear()
+    await state.set_state(EditDishState.price)
+    await state.update_data(dish_id=dish_id, category_id=category_id)
+
+    if callback.message:
+        await callback.message.edit_text(
+            f"💰 Текущая цена:\n\n"
+            f"<b>{formatted_price} ₫</b>\n\n"
+            "Введите новую цену числом.\n\n"
+            "Например: 120000",
+            reply_markup=AdminDishScreen.build_cancel_keyboard(
+                dish_id=dish_id,
+                category_id=category_id,
+            ),
+            parse_mode="HTML",
+        )
+
+
+@router.message(EditDishState.price)
+async def finish_edit_dish_price(
+    message: Message,
+    state: FSMContext,
+) -> None:
+    if not message.text:
+        await message.answer("Введите цену числом.")
+        return
+
+    raw_price = message.text.strip().replace(" ", "")
+
+    if not raw_price.isdigit():
+        await message.answer("Цена должна быть числом.\n\nНапример: 120000")
+        return
+
+    data = await state.get_data()
+    dish_id = data["dish_id"]
+    category_id = data["category_id"]
+
+    dish_service = DishService()
+    dish = await dish_service.update_price(
+        dish_id=dish_id,
+        price=int(raw_price),
+    )
+
+    await state.clear()
+
+    if dish is None:
+        await message.answer("Блюдо не найдено.")
+        return
+
+    await message.answer(
+        "✅ Цена обновлена.",
+        reply_markup=get_admin_keyboard(),
+    )
+
+    await message.answer(
+        text=AdminDishScreen.build_text(dish),
+        reply_markup=AdminDishScreen.build_keyboard(
+            dish=dish,
+            category_id=category_id,
+        ),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("admin_edit_dish_photo:"))
+async def start_edit_dish_photo(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await callback.answer()
+
+    _, dish_id, category_id = callback.data.split(":")
+    dish_id = int(dish_id)
+    category_id = int(category_id)
+
+    dish_service = DishService()
+    dish = await dish_service.get_by_id(dish_id)
+
+    if dish is None:
+        if callback.message:
+            await callback.message.edit_text("Блюдо не найдено.")
+        return
+
+    await state.clear()
+    await state.set_state(EditDishState.photo)
+    await state.update_data(dish_id=dish_id, category_id=category_id)
+
+    if callback.message:
+        await callback.message.edit_text(
+            "📷 Отправьте новое фото блюда.",
+            reply_markup=AdminDishScreen.build_photo_keyboard(
+                dish_id=dish_id,
+                category_id=category_id,
+            ),
+        )
+
+
+@router.message(EditDishState.photo)
+async def finish_edit_dish_photo(
+    message: Message,
+    state: FSMContext,
+) -> None:
+    if not message.photo:
+        await message.answer("Отправьте фото блюда.")
+        return
+
+    data = await state.get_data()
+    dish_id = data["dish_id"]
+    category_id = data["category_id"]
+
+    photo_file_id = message.photo[-1].file_id
+
+    dish_service = DishService()
+    dish = await dish_service.update_photo(
+        dish_id=dish_id,
+        photo=photo_file_id,
+    )
+
+    await state.clear()
+
+    if dish is None:
+        await message.answer("Блюдо не найдено.")
+        return
+
+    await message.answer(
+        "✅ Фото обновлено.",
+        reply_markup=get_admin_keyboard(),
+    )
+
+    await message.answer(
+        text=AdminDishScreen.build_text(dish),
+        reply_markup=AdminDishScreen.build_keyboard(
+            dish=dish,
+            category_id=category_id,
+        ),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("admin_remove_dish_photo:"))
+async def remove_dish_photo(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+
+    _, dish_id, category_id = callback.data.split(":")
+    dish_id = int(dish_id)
+    category_id = int(category_id)
+
+    await state.clear()
+
+    dish_service = DishService()
+    dish = await dish_service.update_photo(
+        dish_id=dish_id,
+        photo=None,
+    )
+
+    if dish is None:
+        if callback.message:
+            await callback.message.edit_text("Блюдо не найдено.")
+        return
+
+    if callback.message:
+        await callback.message.edit_text(
+            text="✅ Фото удалено.\n\n" + AdminDishScreen.build_text(dish),
+            reply_markup=AdminDishScreen.build_keyboard(
+                dish=dish,
+                category_id=category_id,
+            ),
+            parse_mode="HTML",
+        )
+
+
+@router.callback_query(F.data.startswith("admin_cancel_edit_dish:"))
+async def cancel_edit_dish(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await callback.answer("Отменено")
+    await state.clear()
+
+    _, dish_id, category_id = callback.data.split(":")
+    dish_id = int(dish_id)
+    category_id = int(category_id)
+
+    dish_service = DishService()
+    dish = await dish_service.get_by_id(dish_id)
+
+    if dish is None:
+        if callback.message:
+            await callback.message.edit_text("Блюдо не найдено.")
+        return
+
+    if callback.message:
+        await callback.message.edit_text(
+            text=AdminDishScreen.build_text(dish),
+            reply_markup=AdminDishScreen.build_keyboard(
+                dish=dish,
+                category_id=category_id,
+            ),
+            parse_mode="HTML",
+        )
 
 
 @router.callback_query(F.data.startswith("admin_delete_dish:"))

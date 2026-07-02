@@ -7,3 +7,10 @@ class AddDishState(StatesGroup):
     price = State()
     category = State()
     photo = State()
+
+
+class EditDishState(StatesGroup):
+    name = State()
+    description = State()
+    price = State()
+    photo = State()

@@ -48,6 +48,78 @@ class DishRepository:
 
             return dish
 
+    async def update_name(
+        self,
+        dish_id: int,
+        name: str,
+    ) -> Dish | None:
+        async with session_factory() as session:
+            dish = await session.get(Dish, dish_id)
+
+            if dish is None:
+                return None
+
+            dish.name = name
+
+            await session.commit()
+            await session.refresh(dish)
+
+            return dish
+
+    async def update_description(
+        self,
+        dish_id: int,
+        description: str,
+    ) -> Dish | None:
+        async with session_factory() as session:
+            dish = await session.get(Dish, dish_id)
+
+            if dish is None:
+                return None
+
+            dish.description = description
+
+            await session.commit()
+            await session.refresh(dish)
+
+            return dish
+
+    async def update_price(
+        self,
+        dish_id: int,
+        price: int,
+    ) -> Dish | None:
+        async with session_factory() as session:
+            dish = await session.get(Dish, dish_id)
+
+            if dish is None:
+                return None
+
+            dish.price = price
+
+            await session.commit()
+            await session.refresh(dish)
+
+            return dish
+
+    async def update_photo(
+        self,
+        dish_id: int,
+        photo: str | None,
+    ) -> Dish | None:
+        async with session_factory() as session:
+            dish = await session.get(Dish, dish_id)
+
+            if dish is None:
+                return None
+
+            dish.photo = photo
+
+            await session.commit()
+            await session.refresh(dish)
+
+            return dish
+
     async def delete_by_id(self, dish_id: int) -> bool:
         async with session_factory() as session:
             dish = await session.get(Dish, dish_id)
