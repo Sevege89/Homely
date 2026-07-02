@@ -2,50 +2,19 @@ from aiogram import F, Router
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from app.constants.buttons import (
-    ADD_DISH_BUTTON,
-    ADMIN_PANEL_BUTTON,
-    BACK_TO_MENU_BUTTON,
-    DISH_LIST_BUTTON,
-)
+from app.constants.buttons import ADD_DISH_BUTTON, DISH_LIST_BUTTON
 from app.keyboards.admin import get_admin_keyboard
 from app.keyboards.admin_category_keyboard import get_admin_category_keyboard
 from app.keyboards.admin_dish_keyboard import (
     get_admin_dishes_keyboard,
     get_confirm_delete_dish_keyboard,
 )
-from app.keyboards.main_menu import main_menu
 from app.services.admin_service import AdminService
 from app.services.category_service import CategoryService
 from app.services.dish_service import DishService
 from app.states.admin_dish import AddDishState
 
 router = Router()
-
-
-@router.message(F.text == ADMIN_PANEL_BUTTON)
-async def open_admin_panel(message: Message) -> None:
-    if not message.from_user:
-        return
-
-    if not AdminService.is_admin(message.from_user.id):
-        await message.answer("⛔ У вас нет доступа к админ-панели")
-        return
-
-    await message.answer(
-        "👨‍🍳 Админ-панель\n\nВыберите действие:",
-        reply_markup=get_admin_keyboard(),
-    )
-
-
-@router.message(F.text == BACK_TO_MENU_BUTTON)
-async def back_to_main_menu(message: Message, state: FSMContext) -> None:
-    await state.clear()
-
-    await message.answer(
-        "Главное меню",
-        reply_markup=main_menu,
-    )
 
 
 @router.message(F.text == DISH_LIST_BUTTON)
@@ -68,16 +37,6 @@ async def show_dish_list(message: Message) -> None:
         "📋 Список блюд\n\nНажмите на блюдо, чтобы удалить его:",
         reply_markup=get_admin_dishes_keyboard(dishes),
     )
-
-
-@router.callback_query(F.data == "admin_back_to_panel")
-async def admin_back_to_panel(callback: CallbackQuery) -> None:
-    await callback.answer()
-
-    if callback.message:
-        await callback.message.edit_text(
-            "👨‍🍳 Админ-панель\n\nВыберите действие:",
-        )
 
 
 @router.callback_query(F.data.startswith("admin_delete_dish:"))
@@ -224,7 +183,7 @@ async def add_dish_category(callback: CallbackQuery, state: FSMContext) -> None:
 
     if callback.message:
         await callback.message.answer(
-            "Отправьте фото блюда.\n\n" "Если фото пока нет, напишите: нет"
+            "Отправьте фото блюда.\n\nЕсли фото пока нет, напишите: нет"
         )
 
 
