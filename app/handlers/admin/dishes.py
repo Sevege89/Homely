@@ -9,6 +9,8 @@ from app.keyboards.admin_dish_keyboard import (
     get_admin_dishes_keyboard,
     get_confirm_delete_dish_keyboard,
 )
+from app.keyboards.admin_menu_keyboard import get_admin_category_dishes_keyboard
+from app.screens.admin_dish_screen import AdminDishScreen
 from app.services.admin_service import AdminService
 from app.services.category_service import CategoryService
 from app.services.dish_service import DishService
@@ -43,7 +45,9 @@ async def show_dish_list(message: Message) -> None:
 async def ask_delete_dish(callback: CallbackQuery) -> None:
     await callback.answer()
 
-    dish_id = int(callback.data.split(":")[1])
+    parts = callback.data.split(":")
+    dish_id = int(parts[1])
+    category_id = int(parts[2]) if len(parts) > 2 else None
 
     dish_service = DishService()
     dish = await dish_service.get_by_id(dish_id)
@@ -55,16 +59,46 @@ async def ask_delete_dish(callback: CallbackQuery) -> None:
 
     if callback.message:
         await callback.message.edit_text(
-            f"Удалить блюдо?\n\n"
+            "⚠️ Удалить блюдо?\n\n"
             f"🍽 {dish.name}\n"
-            f"💰 {dish.price:,} ₫".replace(",", " "),
-            reply_markup=get_confirm_delete_dish_keyboard(dish.id),
+            f"💰 {dish.price:,} ₫\n\n"
+            "Действие необратимо.".replace(",", " "),
+            reply_markup=get_confirm_delete_dish_keyboard(
+                dish_id=dish.id,
+                category_id=category_id,
+            ),
         )
 
 
-@router.callback_query(F.data == "admin_cancel_delete_dish")
+@router.callback_query(F.data.startswith("admin_cancel_delete_dish"))
 async def cancel_delete_dish(callback: CallbackQuery) -> None:
     await callback.answer("Удаление отменено")
+
+    parts = callback.data.split(":")
+
+    if len(parts) == 3:
+        dish_id = int(parts[1])
+        category_id = int(parts[2])
+
+        dish_service = DishService()
+        dish = await dish_service.get_by_id(dish_id)
+
+        if dish is None:
+            if callback.message:
+                await callback.message.edit_text("Блюдо не найдено.")
+            return
+
+        if callback.message:
+            await callback.message.edit_text(
+                text=AdminDishScreen.build_text(dish),
+                reply_markup=AdminDishScreen.build_keyboard(
+                    dish=dish,
+                    category_id=category_id,
+                ),
+                parse_mode="HTML",
+            )
+
+        return
 
     dish_service = DishService()
     dishes = await dish_service.get_all()
@@ -80,17 +114,26 @@ async def cancel_delete_dish(callback: CallbackQuery) -> None:
 async def confirm_delete_dish(callback: CallbackQuery) -> None:
     await callback.answer()
 
-    dish_id = int(callback.data.split(":")[1])
+    parts = callback.data.split(":")
+    dish_id = int(parts[1])
+    category_id = int(parts[2]) if len(parts) > 2 else None
 
     dish_service = DishService()
     deleted = await dish_service.delete_by_id(dish_id)
-
-    dishes = await dish_service.get_all()
 
     if callback.message:
         if not deleted:
             await callback.message.edit_text("Блюдо уже было удалено.")
             return
+
+        if category_id is not None:
+            await show_category_dishes_after_delete(
+                callback=callback,
+                category_id=category_id,
+            )
+            return
+
+        dishes = await dish_service.get_all()
 
         if not dishes:
             await callback.message.edit_text(
@@ -103,6 +146,37 @@ async def confirm_delete_dish(callback: CallbackQuery) -> None:
             "📋 Список блюд\n\n"
             "Нажмите на блюдо, чтобы удалить его:",
             reply_markup=get_admin_dishes_keyboard(dishes),
+        )
+
+
+async def show_category_dishes_after_delete(
+    callback: CallbackQuery,
+    category_id: int,
+) -> None:
+    category_service = CategoryService()
+    dish_service = DishService()
+
+    category = await category_service.get_by_id(category_id)
+
+    if category is None:
+        if callback.message:
+            await callback.message.edit_text("Категория не найдена.")
+        return
+
+    dishes = await dish_service.get_by_category_id(category.id)
+
+    category_title = f"{category.emoji} {category.name}".strip()
+
+    if callback.message:
+        await callback.message.edit_text(
+            f"✅ Блюдо удалено.\n\n"
+            f"<b>{category_title}</b>\n\n"
+            "Выберите блюдо или действие:",
+            reply_markup=get_admin_category_dishes_keyboard(
+                category=category,
+                dishes=dishes,
+            ),
+            parse_mode="HTML",
         )
 
 
