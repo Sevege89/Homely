@@ -6,6 +6,7 @@ from app.keyboards.admin_menu_keyboard import (
     get_admin_category_dishes_keyboard,
     get_admin_menu_categories_keyboard,
 )
+from app.screens.admin.dish import AdminDishScreen
 from app.services.admin_service import AdminService
 from app.services.category_service import CategoryService
 from app.services.dish_service import DishService
@@ -22,49 +23,15 @@ async def open_admin_menu(message: Message) -> None:
         await message.answer("⛔ У вас нет доступа к панели управления")
         return
 
-    category_service = CategoryService()
-    dish_service = DishService()
-
-    categories = await category_service.get_all()
-
-    dishes_count_by_category = {}
-
-    for category in categories:
-        dishes = await dish_service.get_by_category_id(category.id)
-        dishes_count_by_category[category.id] = len(dishes)
-
-    await message.answer(
-        "🍽 Управление меню\n\nВыберите раздел меню:",
-        reply_markup=get_admin_menu_categories_keyboard(
-            categories=categories,
-            dishes_count_by_category=dishes_count_by_category,
-        ),
-    )
+    await show_admin_menu(message)
 
 
 @router.callback_query(F.data == "admin_menu")
 async def open_admin_menu_callback(callback: CallbackQuery) -> None:
     await callback.answer()
 
-    category_service = CategoryService()
-    dish_service = DishService()
-
-    categories = await category_service.get_all()
-
-    dishes_count_by_category = {}
-
-    for category in categories:
-        dishes = await dish_service.get_by_category_id(category.id)
-        dishes_count_by_category[category.id] = len(dishes)
-
     if callback.message:
-        await callback.message.edit_text(
-            "🍽 Управление меню\n\nВыберите раздел меню:",
-            reply_markup=get_admin_menu_categories_keyboard(
-                categories=categories,
-                dishes_count_by_category=dishes_count_by_category,
-            ),
-        )
+        await show_admin_menu_callback(callback)
 
 
 @router.callback_query(F.data.startswith("admin_menu_category:"))
@@ -85,7 +52,9 @@ async def open_admin_menu_category(callback: CallbackQuery) -> None:
 
     dishes = await dish_service.get_by_category_id(category.id)
 
-    text = f"{category.emoji} <b>{category.name}</b>\n\n" "Выберите блюдо или действие:"
+    category_title = f"{category.emoji} {category.name}".strip()
+
+    text = f"<b>{category_title}</b>\n\n" "Выберите блюдо или действие:"
 
     if callback.message:
         await callback.message.edit_text(
@@ -115,14 +84,13 @@ async def open_admin_menu_dish(callback: CallbackQuery) -> None:
             await callback.message.edit_text("Блюдо не найдено.")
         return
 
-    formatted_price = f"{dish.price:,}".replace(",", " ")
-
     if callback.message:
         await callback.message.edit_text(
-            f"<b>{dish.name}</b>\n\n"
-            f"{dish.description}\n\n"
-            f"💰 {formatted_price} ₫\n\n"
-            "Карточку блюда и редактирование сделаем следующим шагом.",
+            text=AdminDishScreen.build_text(dish),
+            reply_markup=AdminDishScreen.build_keyboard(
+                dish=dish,
+                category_id=category_id,
+            ),
             parse_mode="HTML",
         )
 
@@ -140,3 +108,44 @@ async def category_settings_stub(callback: CallbackQuery) -> None:
 @router.callback_query(F.data == "admin_create_category")
 async def create_category_stub(callback: CallbackQuery) -> None:
     await callback.answer("Скоро добавим создание категории через новый экран")
+
+
+async def show_admin_menu(message: Message) -> None:
+    category_service = CategoryService()
+    dish_service = DishService()
+
+    categories = await category_service.get_all()
+    dishes_count_by_category = {}
+
+    for category in categories:
+        dishes = await dish_service.get_by_category_id(category.id)
+        dishes_count_by_category[category.id] = len(dishes)
+
+    await message.answer(
+        "🍽 Управление меню\n\nВыберите раздел меню:",
+        reply_markup=get_admin_menu_categories_keyboard(
+            categories=categories,
+            dishes_count_by_category=dishes_count_by_category,
+        ),
+    )
+
+
+async def show_admin_menu_callback(callback: CallbackQuery) -> None:
+    category_service = CategoryService()
+    dish_service = DishService()
+
+    categories = await category_service.get_all()
+    dishes_count_by_category = {}
+
+    for category in categories:
+        dishes = await dish_service.get_by_category_id(category.id)
+        dishes_count_by_category[category.id] = len(dishes)
+
+    if callback.message:
+        await callback.message.edit_text(
+            "🍽 Управление меню\n\nВыберите раздел меню:",
+            reply_markup=get_admin_menu_categories_keyboard(
+                categories=categories,
+                dishes_count_by_category=dishes_count_by_category,
+            ),
+        )

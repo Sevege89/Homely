@@ -10,7 +10,7 @@ from app.keyboards.admin_dish_keyboard import (
     get_confirm_delete_dish_keyboard,
 )
 from app.keyboards.admin_menu_keyboard import get_admin_category_dishes_keyboard
-from app.screens.admin_dish_screen import AdminDishScreen
+from app.screens.admin.dish import AdminDishScreen
 from app.services.admin_service import AdminService
 from app.services.category_service import CategoryService
 from app.services.dish_service import DishService
