@@ -47,6 +47,42 @@ class CategoryRepository:
 
             return category
 
+    async def update_name(
+        self,
+        category_id: int,
+        name: str,
+    ) -> Category | None:
+        async with session_factory() as session:
+            category = await session.get(Category, category_id)
+
+            if category is None:
+                return None
+
+            category.name = name
+
+            await session.commit()
+            await session.refresh(category)
+
+            return category
+
+    async def update_emoji(
+        self,
+        category_id: int,
+        emoji: str,
+    ) -> Category | None:
+        async with session_factory() as session:
+            category = await session.get(Category, category_id)
+
+            if category is None:
+                return None
+
+            category.emoji = emoji
+
+            await session.commit()
+            await session.refresh(category)
+
+            return category
+
     async def count_dishes(self, category_id: int) -> int:
         async with session_factory() as session:
             result = await session.execute(

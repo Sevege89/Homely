@@ -8,9 +8,10 @@ from app.keyboards.admin_category_manage_keyboard import (
     get_admin_categories_keyboard,
     get_confirm_delete_category_keyboard,
 )
+from app.screens.admin.category import AdminCategoryScreen
 from app.services.admin_service import AdminService
 from app.services.category_service import CategoryService
-from app.states.admin_category import AddCategoryState
+from app.states.admin_category import AddCategoryState, EditCategoryState
 
 router = Router()
 
@@ -30,6 +31,193 @@ async def open_categories_admin(message: Message) -> None:
     await message.answer(
         "📂 Категории\n\nВыберите действие:",
         reply_markup=get_admin_categories_keyboard(categories),
+    )
+
+
+@router.callback_query(F.data.startswith("admin_edit_category_name:"))
+async def start_edit_category_name(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await callback.answer()
+
+    category_id = int(callback.data.split(":")[1])
+
+    category_service = CategoryService()
+    category = await category_service.get_by_id(category_id)
+
+    if category is None:
+        if callback.message:
+            await callback.message.edit_text("Категория не найдена.")
+        return
+
+    await state.clear()
+    await state.set_state(EditCategoryState.name)
+    await state.update_data(category_id=category_id)
+
+    if callback.message:
+        await callback.message.edit_text(
+            f"✏️ Текущее название:\n\n"
+            f"<b>{category.name}</b>\n\n"
+            "Введите новое название:",
+            reply_markup=AdminCategoryScreen.build_cancel_keyboard(category_id),
+            parse_mode="HTML",
+        )
+
+
+@router.message(EditCategoryState.name)
+async def finish_edit_category_name(
+    message: Message,
+    state: FSMContext,
+) -> None:
+    if not message.text:
+        await message.answer("Введите название текстом.")
+        return
+
+    data = await state.get_data()
+    category_id = data["category_id"]
+
+    category_service = CategoryService()
+    category = await category_service.update_name(
+        category_id=category_id,
+        name=message.text.strip(),
+    )
+
+    await state.clear()
+
+    if category is None:
+        await message.answer("Категория не найдена.")
+        return
+
+    dishes_count = await category_service.get_dishes_count(category.id)
+
+    await message.answer("✅ Название категории обновлено.")
+
+    await message.answer(
+        text=AdminCategoryScreen.build_text(
+            category=category,
+            dishes_count=dishes_count,
+        ),
+        reply_markup=AdminCategoryScreen.build_keyboard(category),
+        parse_mode="HTML",
+    )
+
+
+@router.callback_query(F.data.startswith("admin_edit_category_icon:"))
+async def start_edit_category_icon(callback: CallbackQuery) -> None:
+    await callback.answer()
+
+    category_id = int(callback.data.split(":")[1])
+
+    if callback.message:
+        await callback.message.edit_text(
+            "😀 Выберите иконку категории:",
+            reply_markup=AdminCategoryScreen.build_icon_keyboard(category_id),
+        )
+
+
+@router.callback_query(F.data.startswith("admin_set_category_icon:"))
+async def set_category_icon(callback: CallbackQuery) -> None:
+    await callback.answer()
+
+    _, category_id, icon = callback.data.split(":")
+    category_id = int(category_id)
+
+    if icon == "none":
+        icon = ""
+
+    category_service = CategoryService()
+    category = await category_service.update_emoji(
+        category_id=category_id,
+        emoji=icon,
+    )
+
+    if category is None:
+        if callback.message:
+            await callback.message.edit_text("Категория не найдена.")
+        return
+
+    dishes_count = await category_service.get_dishes_count(category.id)
+
+    if callback.message:
+        await callback.message.edit_text(
+            text="✅ Иконка обновлена.\n\n"
+            + AdminCategoryScreen.build_text(
+                category=category,
+                dishes_count=dishes_count,
+            ),
+            reply_markup=AdminCategoryScreen.build_keyboard(category),
+            parse_mode="HTML",
+        )
+
+
+@router.callback_query(F.data.startswith("admin_custom_category_icon:"))
+async def start_custom_category_icon(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await callback.answer()
+
+    category_id = int(callback.data.split(":")[1])
+
+    await state.clear()
+    await state.set_state(EditCategoryState.icon)
+    await state.update_data(category_id=category_id)
+
+    if callback.message:
+        await callback.message.edit_text(
+            "⌨️ Введите свою иконку категории.\n\n" "Например: 🍔",
+            reply_markup=AdminCategoryScreen.build_cancel_keyboard(category_id),
+        )
+
+
+@router.message(EditCategoryState.icon)
+async def finish_custom_category_icon(
+    message: Message,
+    state: FSMContext,
+) -> None:
+    if not message.text:
+        await message.answer("Введите иконку текстом.")
+        return
+
+    icon = message.text.strip()
+
+    if len(icon) > 10:
+        await message.answer("Иконка слишком длинная. Введите один эмодзи.")
+        return
+
+    if icon.isalnum():
+        await message.answer(
+            "Нужно ввести именно эмодзи, а не буквы или цифры.\n\n" "Например: 🍔"
+        )
+        return
+
+    data = await state.get_data()
+    category_id = data["category_id"]
+
+    category_service = CategoryService()
+    category = await category_service.update_emoji(
+        category_id=category_id,
+        emoji=icon,
+    )
+
+    await state.clear()
+
+    if category is None:
+        await message.answer("Категория не найдена.")
+        return
+
+    dishes_count = await category_service.get_dishes_count(category.id)
+
+    await message.answer("✅ Иконка обновлена.")
+
+    await message.answer(
+        text=AdminCategoryScreen.build_text(
+            category=category,
+            dishes_count=dishes_count,
+        ),
+        reply_markup=AdminCategoryScreen.build_keyboard(category),
+        parse_mode="HTML",
     )
 
 
@@ -117,17 +305,23 @@ async def ask_delete_category(callback: CallbackQuery) -> None:
     can_delete = await category_service.can_delete(category_id)
 
     if not can_delete:
+        dishes_count = await category_service.get_dishes_count(category_id)
+
         if callback.message:
             await callback.message.edit_text(
                 "❌ Категорию нельзя удалить.\n\n"
                 f"{category.emoji} {category.name}\n\n"
-                "В этой категории есть блюда. Сначала удали блюда из категории.",
+                f"В этой категории есть блюда: {dishes_count}.\n"
+                "Сначала удали блюда из категории.",
+                reply_markup=AdminCategoryScreen.build_keyboard(category),
             )
         return
 
     if callback.message:
         await callback.message.edit_text(
-            "Удалить категорию?\n\n" f"{category.emoji} {category.name}",
+            "⚠️ Удалить категорию?\n\n"
+            f"{category.emoji} {category.name}\n\n"
+            "Действие необратимо.",
             reply_markup=get_confirm_delete_category_keyboard(category.id),
         )
 

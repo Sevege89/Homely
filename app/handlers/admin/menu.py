@@ -6,6 +6,7 @@ from app.keyboards.admin_menu_keyboard import (
     get_admin_category_dishes_keyboard,
     get_admin_menu_categories_keyboard,
 )
+from app.screens.admin.category import AdminCategoryScreen
 from app.screens.admin.dish import AdminDishScreen
 from app.services.admin_service import AdminService
 from app.services.category_service import CategoryService
@@ -97,12 +98,37 @@ async def open_admin_menu_dish(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith("admin_add_dish_to_category:"))
 async def add_dish_to_category_stub(callback: CallbackQuery) -> None:
-    await callback.answer("Скоро добавим добавление сразу в эту категорию")
+    await callback.answer(
+        "Пока добавление блюда работает через кнопку ➕ Добавить блюдо в панели управления"
+    )
 
 
 @router.callback_query(F.data.startswith("admin_category_settings:"))
-async def category_settings_stub(callback: CallbackQuery) -> None:
-    await callback.answer("Скоро добавим настройки категории")
+async def open_category_settings(callback: CallbackQuery) -> None:
+    await callback.answer()
+
+    category_id = int(callback.data.split(":")[1])
+
+    category_service = CategoryService()
+
+    category = await category_service.get_by_id(category_id)
+
+    if category is None:
+        if callback.message:
+            await callback.message.edit_text("Категория не найдена.")
+        return
+
+    dishes_count = await category_service.get_dishes_count(category.id)
+
+    if callback.message:
+        await callback.message.edit_text(
+            text=AdminCategoryScreen.build_text(
+                category=category,
+                dishes_count=dishes_count,
+            ),
+            reply_markup=AdminCategoryScreen.build_keyboard(category),
+            parse_mode="HTML",
+        )
 
 
 @router.callback_query(F.data == "admin_create_category")
