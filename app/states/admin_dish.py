@@ -14,3 +14,4 @@ class EditDishState(StatesGroup):
     description = State()
     price = State()
     photo = State()
+    category = State()

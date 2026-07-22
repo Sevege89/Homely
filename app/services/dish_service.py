@@ -14,7 +14,10 @@ class DishService:
     async def get_by_id(self, dish_id: int) -> Dish | None:
         return await self._repository.get_by_id(dish_id)
 
-    async def get_by_category_id(self, category_id: int) -> list[Dish]:
+    async def get_by_category_id(
+        self,
+        category_id: int,
+    ) -> list[Dish]:
         return await self._repository.get_by_category_id(category_id)
 
     async def create(
@@ -71,6 +74,16 @@ class DishService:
         return await self._repository.update_photo(
             dish_id=dish_id,
             photo=photo,
+        )
+
+    async def update_category(
+        self,
+        dish_id: int,
+        category_id: int,
+    ) -> Dish | None:
+        return await self._repository.update_category(
+            dish_id=dish_id,
+            category_id=category_id,
         )
 
     async def delete_by_id(self, dish_id: int) -> bool:

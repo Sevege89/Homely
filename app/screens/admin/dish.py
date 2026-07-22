@@ -30,31 +30,45 @@ class AdminDishScreen:
                 [
                     InlineKeyboardButton(
                         text="✏️ Название",
-                        callback_data=f"admin_edit_dish_name:{dish.id}:{category_id}",
+                        callback_data=(f"admin_edit_dish_name:{dish.id}:{category_id}"),
                     )
                 ],
                 [
                     InlineKeyboardButton(
                         text="📝 Описание",
-                        callback_data=f"admin_edit_dish_description:{dish.id}:{category_id}",
+                        callback_data=(
+                            f"admin_edit_dish_description:{dish.id}:{category_id}"
+                        ),
                     )
                 ],
                 [
                     InlineKeyboardButton(
                         text="💰 Цена",
-                        callback_data=f"admin_edit_dish_price:{dish.id}:{category_id}",
+                        callback_data=(
+                            f"admin_edit_dish_price:{dish.id}:{category_id}"
+                        ),
                     )
                 ],
                 [
                     InlineKeyboardButton(
                         text="📷 Фото",
-                        callback_data=f"admin_edit_dish_photo:{dish.id}:{category_id}",
+                        callback_data=(
+                            f"admin_edit_dish_photo:{dish.id}:{category_id}"
+                        ),
+                    )
+                ],
+                [
+                    InlineKeyboardButton(
+                        text="📂 Категория",
+                        callback_data=(
+                            f"admin_edit_dish_category:{dish.id}:{category_id}"
+                        ),
                     )
                 ],
                 [
                     InlineKeyboardButton(
                         text="🗑 Удалить",
-                        callback_data=f"admin_delete_dish:{dish.id}:{category_id}",
+                        callback_data=(f"admin_delete_dish:{dish.id}:{category_id}"),
                     )
                 ],
                 [
@@ -76,7 +90,9 @@ class AdminDishScreen:
                 [
                     InlineKeyboardButton(
                         text="⬅️ Назад",
-                        callback_data=f"admin_cancel_edit_dish:{dish_id}:{category_id}",
+                        callback_data=(
+                            f"admin_cancel_edit_dish:{dish_id}:{category_id}"
+                        ),
                     )
                 ]
             ]
@@ -92,13 +108,17 @@ class AdminDishScreen:
                 [
                     InlineKeyboardButton(
                         text="❌ Удалить фото",
-                        callback_data=f"admin_remove_dish_photo:{dish_id}:{category_id}",
+                        callback_data=(
+                            f"admin_remove_dish_photo:{dish_id}:{category_id}"
+                        ),
                     )
                 ],
                 [
                     InlineKeyboardButton(
                         text="⬅️ Назад",
-                        callback_data=f"admin_cancel_edit_dish:{dish_id}:{category_id}",
+                        callback_data=(
+                            f"admin_cancel_edit_dish:{dish_id}:{category_id}"
+                        ),
                     )
                 ],
             ]

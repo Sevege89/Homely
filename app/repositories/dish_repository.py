@@ -18,7 +18,10 @@ class DishRepository:
             result = await session.execute(select(Dish).where(Dish.id == dish_id))
             return result.scalar_one_or_none()
 
-    async def get_by_category_id(self, category_id: int) -> list[Dish]:
+    async def get_by_category_id(
+        self,
+        category_id: int,
+    ) -> list[Dish]:
         async with session_factory() as session:
             result = await session.execute(
                 select(Dish).where(Dish.category_id == category_id)
@@ -114,6 +117,24 @@ class DishRepository:
                 return None
 
             dish.photo = photo
+
+            await session.commit()
+            await session.refresh(dish)
+
+            return dish
+
+    async def update_category(
+        self,
+        dish_id: int,
+        category_id: int,
+    ) -> Dish | None:
+        async with session_factory() as session:
+            dish = await session.get(Dish, dish_id)
+
+            if dish is None:
+                return None
+
+            dish.category_id = category_id
 
             await session.commit()
             await session.refresh(dish)

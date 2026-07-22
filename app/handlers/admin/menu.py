@@ -1,4 +1,5 @@
 from aiogram import F, Router
+from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
 from app.constants.buttons import ADMIN_MENU_BUTTON
@@ -16,7 +17,10 @@ router = Router()
 
 
 @router.message(F.text == ADMIN_MENU_BUTTON)
-async def open_admin_menu(message: Message) -> None:
+async def open_admin_menu(
+    message: Message,
+    state: FSMContext,
+) -> None:
     if not message.from_user:
         return
 
@@ -24,20 +28,31 @@ async def open_admin_menu(message: Message) -> None:
         await message.answer("⛔ У вас нет доступа к панели управления")
         return
 
+    # Отменяем незавершённое добавление или редактирование.
+    await state.clear()
+
     await show_admin_menu(message)
 
 
 @router.callback_query(F.data == "admin_menu")
-async def open_admin_menu_callback(callback: CallbackQuery) -> None:
+async def open_admin_menu_callback(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
     await callback.answer()
+    await state.clear()
 
     if callback.message:
         await show_admin_menu_callback(callback)
 
 
 @router.callback_query(F.data.startswith("admin_menu_category:"))
-async def open_admin_menu_category(callback: CallbackQuery) -> None:
+async def open_admin_menu_category(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
     await callback.answer()
+    await state.clear()
 
     category_id = int(callback.data.split(":")[1])
 
@@ -52,14 +67,11 @@ async def open_admin_menu_category(callback: CallbackQuery) -> None:
         return
 
     dishes = await dish_service.get_by_category_id(category.id)
-
     category_title = f"{category.emoji} {category.name}".strip()
-
-    text = f"<b>{category_title}</b>\n\n" "Выберите блюдо или действие:"
 
     if callback.message:
         await callback.message.edit_text(
-            text=text,
+            text=(f"<b>{category_title}</b>\n\nВыберите блюдо или действие:"),
             reply_markup=get_admin_category_dishes_keyboard(
                 category=category,
                 dishes=dishes,
@@ -69,8 +81,12 @@ async def open_admin_menu_category(callback: CallbackQuery) -> None:
 
 
 @router.callback_query(F.data.startswith("admin_menu_dish:"))
-async def open_admin_menu_dish(callback: CallbackQuery) -> None:
+async def open_admin_menu_dish(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
     await callback.answer()
+    await state.clear()
 
     _, dish_id, category_id = callback.data.split(":")
 
@@ -96,21 +112,17 @@ async def open_admin_menu_dish(callback: CallbackQuery) -> None:
         )
 
 
-@router.callback_query(F.data.startswith("admin_add_dish_to_category:"))
-async def add_dish_to_category_stub(callback: CallbackQuery) -> None:
-    await callback.answer(
-        "Пока добавление блюда работает через кнопку ➕ Добавить блюдо в панели управления"
-    )
-
-
 @router.callback_query(F.data.startswith("admin_category_settings:"))
-async def open_category_settings(callback: CallbackQuery) -> None:
+async def open_category_settings(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
     await callback.answer()
+    await state.clear()
 
     category_id = int(callback.data.split(":")[1])
 
     category_service = CategoryService()
-
     category = await category_service.get_by_id(category_id)
 
     if category is None:
@@ -132,8 +144,16 @@ async def open_category_settings(callback: CallbackQuery) -> None:
 
 
 @router.callback_query(F.data == "admin_create_category")
-async def create_category_stub(callback: CallbackQuery) -> None:
-    await callback.answer("Скоро добавим создание категории через новый экран")
+async def create_category_stub(
+    callback: CallbackQuery,
+    state: FSMContext,
+) -> None:
+    await state.clear()
+
+    await callback.answer(
+        "Создание категории пока доступно через старый раздел категорий",
+        show_alert=True,
+    )
 
 
 async def show_admin_menu(message: Message) -> None:
@@ -141,7 +161,7 @@ async def show_admin_menu(message: Message) -> None:
     dish_service = DishService()
 
     categories = await category_service.get_all()
-    dishes_count_by_category = {}
+    dishes_count_by_category: dict[int, int] = {}
 
     for category in categories:
         dishes = await dish_service.get_by_category_id(category.id)
@@ -161,7 +181,7 @@ async def show_admin_menu_callback(callback: CallbackQuery) -> None:
     dish_service = DishService()
 
     categories = await category_service.get_all()
-    dishes_count_by_category = {}
+    dishes_count_by_category: dict[int, int] = {}
 
     for category in categories:
         dishes = await dish_service.get_by_category_id(category.id)

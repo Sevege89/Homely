@@ -57,9 +57,7 @@ async def start_edit_category_name(
 
     if callback.message:
         await callback.message.edit_text(
-            f"✏️ Текущее название:\n\n"
-            f"<b>{category.name}</b>\n\n"
-            "Введите новое название:",
+            f"✏️ Текущее название:\n\n<b>{category.name}</b>\n\nВведите новое название:",
             reply_markup=AdminCategoryScreen.build_cancel_keyboard(category_id),
             parse_mode="HTML",
         )
@@ -166,7 +164,7 @@ async def start_custom_category_icon(
 
     if callback.message:
         await callback.message.edit_text(
-            "⌨️ Введите свою иконку категории.\n\n" "Например: 🍔",
+            "⌨️ Введите свою иконку категории.\n\nНапример: 🍔",
             reply_markup=AdminCategoryScreen.build_cancel_keyboard(category_id),
         )
 
@@ -188,7 +186,7 @@ async def finish_custom_category_icon(
 
     if icon.isalnum():
         await message.answer(
-            "Нужно ввести именно эмодзи, а не буквы или цифры.\n\n" "Например: 🍔"
+            "Нужно ввести именно эмодзи, а не буквы или цифры.\n\nНапример: 🍔"
         )
         return
 
@@ -247,7 +245,7 @@ async def add_category_name(
     await state.update_data(name=message.text.strip())
     await state.set_state(AddCategoryState.emoji)
 
-    await message.answer("Введите эмодзи категории.\n\n" "Например: 🍔")
+    await message.answer("Введите эмодзи категории.\n\nНапример: 🍔")
 
 
 @router.message(AddCategoryState.emoji)
@@ -278,7 +276,7 @@ async def add_category_emoji(
     categories = await category_service.get_all()
 
     await message.answer(
-        "✅ Категория добавлена!\n\n" f"{category.emoji} {category.name}",
+        f"✅ Категория добавлена!\n\n{category.emoji} {category.name}",
         reply_markup=get_admin_keyboard(),
     )
 
@@ -357,6 +355,6 @@ async def confirm_delete_category(callback: CallbackQuery) -> None:
             return
 
         await callback.message.edit_text(
-            "✅ Категория удалена.\n\n" "📂 Категории\n\n" "Выберите действие:",
+            "✅ Категория удалена.\n\n📂 Категории\n\nВыберите действие:",
             reply_markup=get_admin_categories_keyboard(categories),
         )

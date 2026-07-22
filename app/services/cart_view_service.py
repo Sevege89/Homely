@@ -20,8 +20,7 @@ class CartViewService:
             formatted_item_total = f"{item_total:,}".replace(",", " ")
 
             lines.append(
-                f"🍽 <b>{item.dish.name}</b> ×{item.quantity}\n"
-                f"{formatted_item_total} ₫"
+                f"🍽 <b>{item.dish.name}</b> ×{item.quantity}\n{formatted_item_total} ₫"
             )
 
         formatted_total = f"{total_price:,}".replace(",", " ")
