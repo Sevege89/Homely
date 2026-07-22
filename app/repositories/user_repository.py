@@ -1,22 +1,24 @@
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.session import session_factory
 from app.models.user import User
 
 
 class UserRepository:
     """Репозиторий для работы с пользователями."""
 
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
     async def get_by_telegram_id(
         self,
         telegram_id: int,
     ) -> User | None:
-        async with session_factory() as session:
-            result = await session.execute(
-                select(User).where(User.telegram_id == telegram_id)
-            )
+        result = await self._session.execute(
+            select(User).where(User.telegram_id == telegram_id)
+        )
 
-            return result.scalar_one_or_none()
+        return result.scalar_one_or_none()
 
     async def create(
         self,
@@ -26,21 +28,18 @@ class UserRepository:
         last_name: str | None = None,
         language_code: str | None = None,
     ) -> User:
-        async with session_factory() as session:
-            user = User(
-                telegram_id=telegram_id,
-                username=username,
-                first_name=first_name,
-                last_name=last_name,
-                language_code=language_code,
-            )
+        user = User(
+            telegram_id=telegram_id,
+            username=username,
+            first_name=first_name,
+            last_name=last_name,
+            language_code=language_code,
+        )
 
-            session.add(user)
+        self._session.add(user)
+        await self._session.flush()
 
-            await session.commit()
-            await session.refresh(user)
-
-            return user
+        return user
 
     async def update(
         self,
@@ -50,18 +49,29 @@ class UserRepository:
         last_name: str | None = None,
         language_code: str | None = None,
     ) -> User | None:
-        async with session_factory() as session:
-            user = await session.get(User, user_id)
+        user = await self._session.get(User, user_id)
 
-            if user is None:
-                return None
+        if user is None:
+            return None
 
-            user.username = username
-            user.first_name = first_name
-            user.last_name = last_name
-            user.language_code = language_code
+        user.username = username
+        user.first_name = first_name
+        user.last_name = last_name
+        user.language_code = language_code
 
-            await session.commit()
-            await session.refresh(user)
+        return user
 
-            return user
+    async def update_telegram_data(
+        self,
+        user: User,
+        username: str | None,
+        first_name: str,
+        last_name: str | None,
+        language_code: str | None,
+    ) -> User:
+        user.username = username
+        user.first_name = first_name
+        user.last_name = last_name
+        user.language_code = language_code
+
+        return user
