@@ -1,8 +1,9 @@
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.cart_item import CartItem
 from app.models.dish import Dish
+from app.models.order_item import OrderItem
 
 
 class DishRepository:
@@ -121,6 +122,9 @@ class DishRepository:
             return False
 
         await self._session.execute(delete(CartItem).where(CartItem.dish_id == dish_id))
+        await self._session.execute(
+            update(OrderItem).where(OrderItem.dish_id == dish_id).values(dish_id=None)
+        )
         await self._session.delete(dish)
 
         return True

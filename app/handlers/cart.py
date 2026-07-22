@@ -9,6 +9,11 @@ from app.services.cart_service import CartService
 from app.services.cart_view_service import CartViewService
 from app.services.dish_card_service import DishCardService
 from app.services.dish_service import DishService
+from app.services.order_exceptions import (
+    EmptyCartError,
+    UserNotFoundError,
+)
+from app.services.order_service import OrderService
 from app.states.active_menu import set_active_menu_message_id
 
 router = Router()
@@ -33,7 +38,7 @@ async def open_cart_handler(callback: CallbackQuery) -> None:
 
         sent_message = await callback.message.answer(
             text=text,
-            reply_markup=get_cart_keyboard(),
+            reply_markup=get_cart_keyboard(has_items=bool(cart_items)),
             parse_mode="HTML",
         )
 
@@ -57,14 +62,49 @@ async def clear_cart_handler(callback: CallbackQuery) -> None:
     if callback.message:
         await callback.message.edit_text(
             text=text,
-            reply_markup=get_cart_keyboard(),
+            reply_markup=get_cart_keyboard(has_items=False),
             parse_mode="HTML",
         )
 
 
 @router.callback_query(F.data == "checkout")
 async def checkout_handler(callback: CallbackQuery) -> None:
-    await callback.answer("🚧 Оформление заказа скоро добавим")
+    await callback.answer()
+
+    try:
+        order = await OrderService().create_order_from_cart(
+            telegram_id=callback.from_user.id,
+        )
+    except EmptyCartError:
+        if callback.message:
+            await callback.message.edit_text(
+                text="🧾 <b>Ваш заказ</b>\n\nКорзина пока пустая.",
+                reply_markup=get_cart_keyboard(has_items=False),
+                parse_mode="HTML",
+            )
+        return
+    except UserNotFoundError:
+        if callback.message:
+            await callback.message.edit_text(
+                "Не удалось оформить заказ. Сначала отправьте /start."
+            )
+        return
+    except Exception:
+        if callback.message:
+            await callback.message.edit_text(
+                "Не удалось оформить заказ. Попробуйте ещё раз позже."
+            )
+        return
+
+    formatted_total = f"{order.total_amount:,}".replace(",", " ")
+
+    if callback.message:
+        await callback.message.edit_text(
+            "✅ <b>Заказ успешно оформлен!</b>\n\n"
+            f"Номер заказа: <b>{order.id}</b>\n"
+            f"Сумма: <b>{formatted_total} ₫</b>",
+            parse_mode="HTML",
+        )
 
 
 @router.callback_query(F.data.startswith(f"{ADD_DISH}:"))

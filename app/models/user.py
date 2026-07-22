@@ -1,9 +1,14 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import BigInteger, DateTime, String, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
+
+if TYPE_CHECKING:
+    from app.models.cart_item import CartItem
+    from app.models.order import Order
 
 
 class User(Base):
@@ -58,4 +63,12 @@ class User(Base):
         server_default=func.now(),
         onupdate=func.now(),
         nullable=False,
+    )
+
+    cart_items: Mapped[list["CartItem"]] = relationship(
+        back_populates="user",
+    )
+
+    orders: Mapped[list["Order"]] = relationship(
+        back_populates="user",
     )

@@ -1,0 +1,63 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.order import Order, OrderStatus
+from app.models.order_item import OrderItem
+
+
+class OrderRepository:
+    """Репозиторий для работы с заказами."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def create_order(
+        self,
+        user_id: int,
+        status: OrderStatus,
+        total_amount: int,
+        comment: str | None = None,
+    ) -> Order:
+        order = Order(
+            user_id=user_id,
+            status=status,
+            total_amount=total_amount,
+            comment=comment,
+        )
+        self._session.add(order)
+        await self._session.flush()
+        return order
+
+    async def create_order_item(
+        self,
+        order_id: int,
+        dish_id: int | None,
+        dish_name: str,
+        quantity: int,
+        price: int,
+    ) -> OrderItem:
+        item = OrderItem(
+            order_id=order_id,
+            dish_id=dish_id,
+            dish_name=dish_name,
+            quantity=quantity,
+            price=price,
+        )
+        self._session.add(item)
+        return item
+
+    async def get_by_id(self, order_id: int) -> Order | None:
+        result = await self._session.execute(
+            select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def get_user_orders(self, user_id: int) -> list[Order]:
+        result = await self._session.execute(
+            select(Order)
+            .options(selectinload(Order.items))
+            .where(Order.user_id == user_id)
+            .order_by(Order.created_at.desc())
+        )
+        return list(result.scalars().all())

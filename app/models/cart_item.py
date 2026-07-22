@@ -1,12 +1,13 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import BigInteger, ForeignKey, Integer
+from sqlalchemy import ForeignKey, Integer
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
 
 if TYPE_CHECKING:
     from app.models.dish import Dish
+    from app.models.user import User
 
 
 class CartItem(Base):
@@ -17,7 +18,7 @@ class CartItem(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
 
     user_id: Mapped[int] = mapped_column(
-        BigInteger,
+        ForeignKey("users.id"),
         nullable=False,
     )
 
@@ -33,5 +34,9 @@ class CartItem(Base):
     )
 
     dish: Mapped["Dish"] = relationship(
+        back_populates="cart_items",
+    )
+
+    user: Mapped["User"] = relationship(
         back_populates="cart_items",
     )

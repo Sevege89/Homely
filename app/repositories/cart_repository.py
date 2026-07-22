@@ -72,7 +72,9 @@ class CartRepository:
         """Полностью очистить корзину пользователя."""
 
         result = await self._session.execute(
-            select(CartItem).where(CartItem.user_id == user_id)
+            select(CartItem)
+            .options(selectinload(CartItem.dish))
+            .where(CartItem.user_id == user_id)
         )
 
         cart_items = result.scalars().all()
