@@ -35,6 +35,7 @@ class OrderService:
                     raise EmptyCartError("Корзина пуста")
 
                 total_amount = 0
+
                 for cart_item in cart_items:
                     if cart_item.quantity <= 0:
                         raise InvalidCartItemError(
@@ -62,6 +63,7 @@ class OrderService:
 
                 for cart_item in cart_items:
                     dish = cart_item.dish
+
                     await order_repository.create_order_item(
                         order_id=order.id,
                         dish_id=dish.id,
@@ -73,7 +75,17 @@ class OrderService:
                 await cart_repository.clear(user.id)
                 await session.commit()
 
-                return order
+                loaded_order = await order_repository.get_order_with_user(
+                    order.id,
+                )
+
+                if loaded_order is None:
+                    raise RuntimeError(
+                        "Не удалось загрузить созданный заказ."
+                    )
+
+                return loaded_order
+
             except Exception:
                 await session.rollback()
                 raise

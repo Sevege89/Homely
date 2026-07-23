@@ -15,6 +15,7 @@ from app.services.order_exceptions import (
 )
 from app.services.order_service import OrderService
 from app.states.active_menu import set_active_menu_message_id
+from app.telegram.notifications import NotificationService
 
 router = Router()
 
@@ -95,6 +96,16 @@ async def checkout_handler(callback: CallbackQuery) -> None:
                 "Не удалось оформить заказ. Попробуйте ещё раз позже."
             )
         return
+
+    # Отправка уведомления администраторам.
+    # Ошибка уведомления не должна влиять на оформление заказа.
+    try:
+        await NotificationService.notify_new_order(
+            bot=callback.bot,
+            order=order,
+        )
+    except Exception:
+        pass
 
     formatted_total = f"{order.total_amount:,}".replace(",", " ")
 

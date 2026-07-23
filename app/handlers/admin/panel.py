@@ -64,15 +64,6 @@ async def admin_back_to_panel(
         )
 
 
-@router.message(F.text == ADMIN_ORDERS_BUTTON)
-async def admin_orders_stub(
-    message: Message,
-    state: FSMContext,
-) -> None:
-    await state.clear()
-    await message.answer("📦 Заказы скоро добавим.")
-
-
 @router.message(F.text == ADMIN_STATS_BUTTON)
 async def admin_stats_stub(
     message: Message,
