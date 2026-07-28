@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0"
+    >
+
+    <title>Homely</title>
+
+    <link rel="stylesheet" href="/webapp/styles.css">
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+
+<body>
+    <header class="header">
+        <div>
+            <p class="eyebrow">Доставка еды</p>
+            <h1>Homely</h1>
+        </div>
+
+        <div class="header-icon">🍔</div>
+    </header>
+
+    <nav class="navigation">
+        <button
+            id="menu-navigation-button"
+            class="navigation-button navigation-button-active"
+            type="button"
+        >
+            <span class="navigation-icon">🍔</span>
+            <span>Меню</span>
+        </button>
+
+        <button
+            id="profile-navigation-button"
+            class="navigation-button"
+            type="button"
+        >
+            <span class="navigation-icon">👤</span>
+            <span>Профиль</span>
+
+            <span
+                id="profile-warning"
+                class="profile-warning profile-warning-hidden"
+                aria-label="Профиль не заполнен"
+            ></span>
+        </button>
+    </nav>
+
+    <main
+        id="menu-page"
+        class="page"
+    >
+        <section>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">Меню</p>
+                    <h2>Категории</h2>
+                </div>
+            </div>
+
+            <div
+                id="categories"
+                class="categories"
+            ></div>
+        </section>
+
+        <section>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">Выберите блюдо</p>
+                    <h2 id="dishes-title">Блюда</h2>
+                </div>
+            </div>
+
+            <div
+                id="status"
+                class="status"
+            >
+                Загружаем меню...
+            </div>
+
+            <div
+                id="dishes"
+                class="dishes"
+            ></div>
+        </section>
+    </main>
+
+    <main
+        id="profile-page"
+        class="page profile-page page-hidden"
+    >
+        <section>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">Данные доставки</p>
+                    <h2>Ваш профиль</h2>
+                </div>
+            </div>
+
+            <p class="profile-description">
+                Сохраните данные один раз. При следующих заказах
+                повторно вводить их не потребуется.
+            </p>
+        </section>
+
+        <section
+            id="profile-loading"
+            class="status"
+        >
+            Загружаем профиль...
+        </section>
+
+        <section
+            id="profile-content"
+            class="profile-content profile-content-hidden"
+        >
+            <div
+                id="profile-summary"
+                class="profile-summary profile-summary-hidden"
+            >
+                <div class="profile-summary-header">
+                    <div>
+                        <p class="eyebrow">Сохранённые данные</p>
+                        <h3>Профиль заполнен</h3>
+                    </div>
+
+                    <div class="profile-complete-icon">✓</div>
+                </div>
+
+                <div class="profile-summary-list">
+                    <div class="profile-summary-row">
+                        <span>Имя</span>
+                        <strong id="profile-summary-name">—</strong>
+                    </div>
+
+                    <div class="profile-summary-row">
+                        <span>Телефон</span>
+                        <strong id="profile-summary-phone">—</strong>
+                    </div>
+
+                    <div class="profile-summary-row">
+                        <span>Адрес</span>
+                        <strong id="profile-summary-address">—</strong>
+                    </div>
+
+                    <div
+                        id="profile-summary-comment-row"
+                        class="profile-summary-row"
+                    >
+                        <span>Комментарий</span>
+                        <strong id="profile-summary-comment">—</strong>
+                    </div>
+                </div>
+            </div>
+
+            <form
+                id="profile-form"
+                class="profile-form"
+            >
+                <label class="profile-field">
+                    <span class="profile-field-label">
+                        Имя получателя
+                    </span>
+
+                    <input
+                        id="profile-name"
+                        class="profile-input"
+                        type="text"
+                        name="delivery_name"
+                        minlength="2"
+                        maxlength="150"
+                        autocomplete="name"
+                        placeholder="Например, Савелий"
+                        required
+                    >
+                </label>
+
+                <label class="profile-field">
+                    <span class="profile-field-label">
+                        Телефон
+                    </span>
+
+                    <input
+                        id="profile-phone"
+                        class="profile-input"
+                        type="tel"
+                        name="phone"
+                        minlength="6"
+                        maxlength="30"
+                        autocomplete="tel"
+                        inputmode="tel"
+                        placeholder="+84..."
+                        required
+                    >
+                </label>
+
+                <label class="profile-field">
+                    <span class="profile-field-label">
+                        Адрес доставки
+                    </span>
+
+                    <textarea
+                        id="profile-address"
+                        class="profile-input profile-textarea"
+                        name="address"
+                        minlength="5"
+                        maxlength="500"
+                        autocomplete="street-address"
+                        placeholder="Улица, номер дома, квартира или название здания"
+                        required
+                    ></textarea>
+                </label>
+
+                <label class="profile-field">
+                    <span class="profile-field-label">
+                        Комментарий к адресу
+                    </span>
+
+                    <textarea
+                        id="profile-address-comment"
+                        class="profile-input profile-textarea"
+                        name="address_comment"
+                        maxlength="500"
+                        placeholder="Этаж, код двери, ориентир или пожелание курьеру"
+                    ></textarea>
+
+                    <span class="profile-field-hint">
+                        Необязательное поле
+                    </span>
+                </label>
+
+                <button
+                    id="save-profile-button"
+                    class="save-profile-button"
+                    type="submit"
+                >
+                    Сохранить профиль
+                </button>
+            </form>
+        </section>
+    </main>
+
+    <div
+        id="cart-bar"
+        class="cart-bar cart-bar-hidden"
+    >
+        <div>
+            <span class="cart-label">Корзина</span>
+            <strong id="cart-summary">0 товаров</strong>
+        </div>
+
+        <button
+            id="open-cart-button"
+            class="cart-button"
+            type="button"
+        >
+            Открыть
+        </button>
+    </div>
+
+    <div
+        id="cart-overlay"
+        class="cart-overlay cart-overlay-hidden"
+    >
+        <section class="cart-panel">
+            <div class="cart-header">
+                <div>
+                    <p class="eyebrow">Ваш заказ</p>
+                    <h2>Корзина</h2>
+                </div>
+
+                <button
+                    id="close-cart-button"
+                    class="close-button"
+                    type="button"
+                    aria-label="Закрыть корзину"
+                >
+                    ×
+                </button>
+            </div>
+
+            <div
+                id="cart-items"
+                class="cart-items"
+            ></div>
+
+            <div class="cart-footer">
+                <div class="cart-total">
+                    <span>Итого</span>
+                    <strong id="cart-total-price">0 ₫</strong>
+                </div>
+
+                <button
+                    id="checkout-button"
+                    class="checkout-button"
+                    type="button"
+                >
+                    Оформить заказ
+                </button>
+
+                <button
+                    id="clear-cart-button"
+                    class="clear-cart-button"
+                    type="button"
+                >
+                    Очистить корзину
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <div
+        id="success-overlay"
+        class="success-overlay success-overlay-hidden"
+    >
+        <section class="success-card">
+            <div class="success-icon">✓</div>
+
+            <p class="eyebrow">Заказ принят</p>
+
+            <h2>Спасибо за заказ!</h2>
+
+            <p
+                id="success-order-number"
+                class="success-order-number"
+            >
+                Заказ №0
+            </p>
+
+            <p class="success-text">
+                Мы получили ваш заказ и скоро подтвердим его в Telegram.
+            </p>
+
+            <div class="success-total">
+                <span>Сумма заказа</span>
+
+                <strong id="success-order-total">
+                    0 ₫
+                </strong>
+            </div>
+
+            <button
+                id="success-close-button"
+                class="success-close-button"
+                type="button"
+            >
+                Вернуться в меню
+            </button>
+        </section>
+    </div>
+
+    <script src="/webapp/app.js"></script>
+</body>
+</html>

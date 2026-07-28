@@ -15,14 +15,10 @@ class OrderFormatter:
 
     @staticmethod
     def format_money(amount: int) -> str:
-        """Форматирует сумму в донгах."""
-
         return f"{amount:,}".replace(",", " ") + " ₫"
 
     @classmethod
     def format_status(cls, status: OrderStatus) -> str:
-        """Возвращает красивое название статуса."""
-
         return cls._STATUS_LABELS.get(status, status.value)
 
     @classmethod
@@ -30,7 +26,7 @@ class OrderFormatter:
         cls,
         orders: list[Order],
     ) -> str:
-        """Формирует список последних заказов."""
+        """Список заказов для администратора."""
 
         lines = [
             "<b>📦 Последние заказы</b>",
@@ -47,11 +43,32 @@ class OrderFormatter:
         return "\n".join(lines)
 
     @classmethod
+    def format_user_orders_list(
+        cls,
+        orders: list[Order],
+    ) -> str:
+        """История заказов пользователя."""
+
+        if not orders:
+            return (
+                "<b>📦 Мои заказы</b>\n\n"
+                "У вас пока нет оформленных заказов."
+            )
+
+        lines = [
+            "<b>📦 Мои заказы</b>",
+            "",
+            "Выберите заказ:",
+        ]
+
+        return "\n".join(lines)
+
+    @classmethod
     def format_items(
         cls,
         order: Order,
     ) -> str:
-        """Форматирует список блюд заказа."""
+        """Формирует список позиций заказа."""
 
         if not order.items:
             return "Нет позиций."
@@ -76,7 +93,7 @@ class OrderFormatter:
         cls,
         order: Order,
     ) -> str:
-        """Формирует карточку заказа."""
+        """Карточка заказа для администратора."""
 
         customer_name = order.user.first_name
 
@@ -111,7 +128,36 @@ class OrderFormatter:
             lines.extend(
                 [
                     "",
-                    f"<b>💬 Комментарий</b>",
+                    "<b>💬 Комментарий</b>",
+                    order.comment,
+                ]
+            )
+
+        return "\n".join(lines)
+
+    @classmethod
+    def format_user_order_details(
+        cls,
+        order: Order,
+    ) -> str:
+        """Карточка заказа для пользователя."""
+
+        lines = [
+            f"<b>📦 Заказ №{order.id}</b>",
+            "",
+            f"<b>Статус:</b> {cls.format_status(order.status)}",
+            "",
+            "<b>🍽 Состав заказа</b>",
+            cls.format_items(order),
+            "",
+            f"<b>💰 Итого:</b> {cls.format_money(order.total_amount)}",
+        ]
+
+        if order.comment:
+            lines.extend(
+                [
+                    "",
+                    "<b>💬 Комментарий</b>",
                     order.comment,
                 ]
             )

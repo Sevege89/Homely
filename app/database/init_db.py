@@ -1,7 +1,8 @@
-from app.database.base import Base
-from app.database.engine import engine
+"""Инициализация базы данных.
 
+Структура базы данных управляется только через Alembic.
 
-async def create_database():
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+Для применения миграций используется команда:
+
+alembic upgrade head
+"""

@@ -15,7 +15,9 @@ class UserRepository:
         telegram_id: int,
     ) -> User | None:
         result = await self._session.execute(
-            select(User).where(User.telegram_id == telegram_id)
+            select(User).where(
+                User.telegram_id == telegram_id,
+            )
         )
 
         return result.scalar_one_or_none()
@@ -41,26 +43,6 @@ class UserRepository:
 
         return user
 
-    async def update(
-        self,
-        user_id: int,
-        first_name: str,
-        username: str | None = None,
-        last_name: str | None = None,
-        language_code: str | None = None,
-    ) -> User | None:
-        user = await self._session.get(User, user_id)
-
-        if user is None:
-            return None
-
-        user.username = username
-        user.first_name = first_name
-        user.last_name = last_name
-        user.language_code = language_code
-
-        return user
-
     async def update_telegram_data(
         self,
         user: User,
@@ -73,5 +55,22 @@ class UserRepository:
         user.first_name = first_name
         user.last_name = last_name
         user.language_code = language_code
+
+        return user
+
+    async def update_profile(
+        self,
+        user: User,
+        delivery_name: str,
+        phone: str,
+        address: str,
+        address_comment: str | None,
+    ) -> User:
+        user.delivery_name = delivery_name
+        user.phone = phone
+        user.address = address
+        user.address_comment = address_comment
+
+        await self._session.flush()
 
         return user

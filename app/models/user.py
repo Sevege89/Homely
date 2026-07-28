@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 
 class User(Base):
-    """Пользователь Telegram-бота."""
+    """Пользователь Telegram-бота и его профиль доставки."""
 
     __tablename__ = "users"
 
@@ -44,6 +44,21 @@ class User(Base):
 
     phone: Mapped[str | None] = mapped_column(
         String(30),
+        nullable=True,
+    )
+
+    delivery_name: Mapped[str | None] = mapped_column(
+        String(150),
+        nullable=True,
+    )
+
+    address: Mapped[str | None] = mapped_column(
+        String(500),
+        nullable=True,
+    )
+
+    address_comment: Mapped[str | None] = mapped_column(
+        String(500),
         nullable=True,
     )
 

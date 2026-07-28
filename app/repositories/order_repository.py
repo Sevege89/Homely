@@ -63,10 +63,34 @@ class OrderRepository:
             select(Order)
             .options(selectinload(Order.items))
             .where(Order.user_id == user_id)
-            .order_by(Order.created_at.desc())
+            .order_by(
+                Order.created_at.desc(),
+                Order.id.desc(),
+            )
         )
 
         return list(result.scalars().all())
+
+    async def get_user_order(
+        self,
+        order_id: int,
+        user_id: int,
+    ) -> Order | None:
+        """Возвращает заказ, только если он принадлежит пользователю."""
+
+        result = await self._session.execute(
+            select(Order)
+            .options(
+                selectinload(Order.user),
+                selectinload(Order.items),
+            )
+            .where(
+                Order.id == order_id,
+                Order.user_id == user_id,
+            )
+        )
+
+        return result.scalar_one_or_none()
 
     async def get_last_orders(
         self,

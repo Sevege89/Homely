@@ -19,16 +19,23 @@ class CartService:
             )
 
             try:
-                cart_item = await repository.get_cart_item(user.id, dish_id)
+                cart_item = await repository.get_cart_item(
+                    user.id,
+                    dish_id,
+                )
 
                 if cart_item is None:
-                    cart_item = await repository.create(user.id, dish_id)
+                    cart_item = await repository.create(
+                        user.id,
+                        dish_id,
+                    )
                 else:
                     cart_item.quantity += 1
                     await repository.update(cart_item)
 
                 await session.commit()
                 return cart_item
+
             except Exception:
                 await session.rollback()
                 raise
@@ -46,7 +53,10 @@ class CartService:
             )
 
             try:
-                cart_item = await repository.get_cart_item(user.id, dish_id)
+                cart_item = await repository.get_cart_item(
+                    user.id,
+                    dish_id,
+                )
 
                 if cart_item is None:
                     return None
@@ -61,11 +71,16 @@ class CartService:
                 await session.commit()
 
                 return cart_item
+
             except Exception:
                 await session.rollback()
                 raise
 
-    async def get_quantity(self, telegram_id: int, dish_id: int) -> int:
+    async def get_quantity(
+        self,
+        telegram_id: int,
+        dish_id: int,
+    ) -> int:
         async with session_factory() as session:
             user, repository = await self._get_user_and_repository(
                 session=session,
@@ -76,10 +91,17 @@ class CartService:
             if user is None:
                 return 0
 
-            cart_item = await repository.get_cart_item(user.id, dish_id)
+            cart_item = await repository.get_cart_item(
+                user.id,
+                dish_id,
+            )
+
             return cart_item.quantity if cart_item is not None else 0
 
-    async def get_user_cart(self, telegram_id: int) -> list[CartItem]:
+    async def get_user_cart(
+        self,
+        telegram_id: int,
+    ) -> list[CartItem]:
         async with session_factory() as session:
             user, repository = await self._get_user_and_repository(
                 session=session,
@@ -92,7 +114,12 @@ class CartService:
 
             return await repository.get_user_cart(user.id)
 
-    async def get_cart_summary(self, telegram_id: int) -> tuple[int, int]:
+    async def get_cart_data(
+        self,
+        telegram_id: int,
+    ) -> dict:
+        """Возвращает корзину в формате для API."""
+
         async with session_factory() as session:
             user, repository = await self._get_user_and_repository(
                 session=session,
@@ -101,13 +128,57 @@ class CartService:
             )
 
             if user is None:
-                return 0, 0
+                return {
+                    "items": [],
+                    "total_quantity": 0,
+                    "total_price": 0,
+                }
 
             cart_items = await repository.get_user_cart(user.id)
-            total_quantity = sum(item.quantity for item in cart_items)
-            total_price = sum(item.quantity * item.dish.price for item in cart_items)
 
-            return total_quantity, total_price
+            items = []
+            total_quantity = 0
+            total_price = 0
+
+            for cart_item in cart_items:
+                dish = cart_item.dish
+
+                if dish is None:
+                    continue
+
+                item_total = dish.price * cart_item.quantity
+
+                total_quantity += cart_item.quantity
+                total_price += item_total
+
+                items.append(
+                    {
+                        "dish_id": dish.id,
+                        "name": dish.name,
+                        "description": dish.description,
+                        "price": dish.price,
+                        "photo": dish.photo,
+                        "quantity": cart_item.quantity,
+                        "total_price": item_total,
+                    }
+                )
+
+            return {
+                "items": items,
+                "total_quantity": total_quantity,
+                "total_price": total_price,
+            }
+
+    async def get_cart_summary(
+        self,
+        telegram_id: int,
+    ) -> tuple[int, int]:
+        cart_data = await self.get_cart_data(telegram_id)
+
+        return (
+            cart_data["total_quantity"],
+            cart_data["total_price"],
+        )
 
     async def clear(self, telegram_id: int) -> None:
         async with session_factory() as session:
@@ -123,6 +194,7 @@ class CartService:
             try:
                 await repository.clear(user.id)
                 await session.commit()
+
             except Exception:
                 await session.rollback()
                 raise
@@ -135,7 +207,10 @@ class CartService:
     ) -> tuple[object | None, CartRepository]:
         user_repository = UserRepository(session)
         cart_repository = CartRepository(session)
-        user = await user_repository.get_by_telegram_id(telegram_id)
+
+        user = await user_repository.get_by_telegram_id(
+            telegram_id,
+        )
 
         if user is None and require_user:
             raise UserNotFoundError(

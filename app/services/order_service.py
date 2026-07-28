@@ -11,7 +11,7 @@ from app.services.order_exceptions import (
 
 
 class OrderService:
-    """Сервис оформления заказов."""
+    """Сервис оформления заказов и получения истории заказов."""
 
     async def create_order_from_cart(
         self,
@@ -39,7 +39,8 @@ class OrderService:
                 for cart_item in cart_items:
                     if cart_item.quantity <= 0:
                         raise InvalidCartItemError(
-                            f"Некорректное количество для позиции {cart_item.id}"
+                            f"Некорректное количество для позиции "
+                            f"{cart_item.id}"
                         )
 
                     if cart_item.dish is None:
@@ -52,7 +53,9 @@ class OrderService:
                             f"Некорректная цена блюда {cart_item.dish.id}"
                         )
 
-                    total_amount += cart_item.dish.price * cart_item.quantity
+                    total_amount += (
+                        cart_item.dish.price * cart_item.quantity
+                    )
 
                 order = await order_repository.create_order(
                     user_id=user.id,
@@ -89,3 +92,45 @@ class OrderService:
             except Exception:
                 await session.rollback()
                 raise
+
+    async def get_user_orders(
+        self,
+        telegram_id: int,
+    ) -> list[Order]:
+        """Возвращает историю заказов пользователя."""
+
+        async with session_factory() as session:
+            user_repository = UserRepository(session)
+            order_repository = OrderRepository(session)
+
+            user = await user_repository.get_by_telegram_id(telegram_id)
+
+            if user is None:
+                raise UserNotFoundError(
+                    f"Пользователь с Telegram ID {telegram_id} не найден"
+                )
+
+            return await order_repository.get_user_orders(user.id)
+
+    async def get_user_order(
+        self,
+        telegram_id: int,
+        order_id: int,
+    ) -> Order | None:
+        """Возвращает заказ, если он принадлежит пользователю."""
+
+        async with session_factory() as session:
+            user_repository = UserRepository(session)
+            order_repository = OrderRepository(session)
+
+            user = await user_repository.get_by_telegram_id(telegram_id)
+
+            if user is None:
+                raise UserNotFoundError(
+                    f"Пользователь с Telegram ID {telegram_id} не найден"
+                )
+
+            return await order_repository.get_user_order(
+                order_id=order_id,
+                user_id=user.id,
+            )
