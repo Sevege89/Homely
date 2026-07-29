@@ -1,5 +1,5 @@
 from aiogram import Bot
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.models.order import Order
@@ -12,6 +12,7 @@ from app.services.order_service import OrderService
 from app.telegram.notifications import NotificationService
 from config import BOT_TOKEN
 
+
 router = APIRouter(
     prefix="/orders",
     tags=["Orders"],
@@ -19,14 +20,70 @@ router = APIRouter(
 
 
 class CreateOrderRequest(BaseModel):
+    """Данные для оформления заказа."""
+
     telegram_id: int = Field(gt=0)
+
     comment: str | None = Field(
         default=None,
         max_length=500,
     )
 
 
-def serialize_order(order: Order) -> dict:
+def serialize_order_item(item) -> dict:
+    """Преобразует позицию заказа в JSON."""
+
+    return {
+        "dish_id": item.dish_id,
+        "dish_name": item.dish_name,
+        "quantity": item.quantity,
+        "price": item.price,
+        "total_amount": item.price * item.quantity,
+    }
+
+
+def serialize_order_history_item(order: Order) -> dict:
+    """
+    Преобразует заказ для списка истории.
+
+    В списке возвращаются только основные сведения,
+    чтобы не передавать лишние данные.
+    """
+
+    total_quantity = sum(
+        item.quantity
+        for item in order.items
+    )
+
+    return {
+        "id": order.id,
+        "status": order.status.value,
+        "total_amount": order.total_amount,
+        "total_quantity": total_quantity,
+        "comment": order.comment,
+        "created_at": order.created_at.isoformat(),
+        "updated_at": order.updated_at.isoformat(),
+    }
+
+
+def serialize_user_order_details(order: Order) -> dict:
+    """Преобразует полную карточку заказа пользователя в JSON."""
+
+    customer = None
+
+    if order.user is not None:
+        customer = {
+            "user_id": order.user.id,
+            "telegram_id": order.user.telegram_id,
+            "first_name": order.user.first_name,
+            "last_name": order.user.last_name,
+            "username": order.user.username,
+            "delivery_name": order.user.delivery_name,
+            "phone": order.user.phone,
+            "address": order.user.address,
+            "address_comment": order.user.address_comment,
+        }
+
     return {
         "id": order.id,
         "status": order.status.value,
@@ -34,32 +91,27 @@ def serialize_order(order: Order) -> dict:
         "comment": order.comment,
         "created_at": order.created_at.isoformat(),
         "updated_at": order.updated_at.isoformat(),
-        "customer": {
-            "user_id": order.user.id,
-            "telegram_id": order.user.telegram_id,
-            "first_name": order.user.first_name,
-            "last_name": order.user.last_name,
-            "username": order.user.username,
-            "phone": order.user.phone,
-        },
+        "customer": customer,
         "items": [
-            {
-                "dish_id": item.dish_id,
-                "dish_name": item.dish_name,
-                "quantity": item.quantity,
-                "price": item.price,
-                "total_amount": item.price * item.quantity,
-            }
+            serialize_order_item(item)
             for item in order.items
         ],
     }
 
 
-async def notify_admins_about_order(order: Order) -> None:
+def serialize_created_order(order: Order) -> dict:
+    """Преобразует только что созданный заказ в JSON."""
+
+    return serialize_user_order_details(order)
+
+
+async def notify_admins_about_order(
+    order: Order,
+) -> None:
     """
     Отправляет администраторам уведомление о новом заказе.
 
-    Ошибка Telegram не отменяет уже созданный заказ.
+    Ошибка отправки уведомления не отменяет уже созданный заказ.
     """
 
     bot = Bot(token=BOT_TOKEN)
@@ -73,13 +125,95 @@ async def notify_admins_about_order(order: Order) -> None:
         await bot.session.close()
 
 
+@router.get(
+    "/history",
+    summary="История заказов пользователя",
+)
+async def get_order_history(
+    telegram_id: int = Query(
+        gt=0,
+        description="Telegram ID пользователя",
+    ),
+) -> list[dict]:
+    """
+    Возвращает все заказы пользователя.
+
+    Заказы отсортированы от новых к старым.
+    """
+
+    service = OrderService()
+
+    try:
+        orders = await service.get_user_orders(
+            telegram_id=telegram_id,
+        )
+    except UserNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error),
+        ) from error
+
+    return [
+        serialize_order_history_item(order)
+        for order in orders
+    ]
+
+
+@router.get(
+    "/history/{order_id}",
+    summary="Конкретный заказ пользователя",
+)
+async def get_order_details(
+    order_id: int,
+    telegram_id: int = Query(
+        gt=0,
+        description="Telegram ID пользователя",
+    ),
+) -> dict:
+    """
+    Возвращает полную информацию о конкретном заказе.
+
+    Пользователь может получить только принадлежащий ему заказ.
+    """
+
+    if order_id <= 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Некорректный номер заказа.",
+        )
+
+    service = OrderService()
+
+    try:
+        order = await service.get_user_order(
+            telegram_id=telegram_id,
+            order_id=order_id,
+        )
+    except UserNotFoundError as error:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error),
+        ) from error
+
+    if order is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Заказ не найден.",
+        )
+
+    return serialize_user_order_details(order)
+
+
 @router.post(
     "",
     status_code=status.HTTP_201_CREATED,
+    summary="Оформление заказа",
 )
 async def create_order(
     request: CreateOrderRequest,
 ) -> dict:
+    """Создаёт заказ из текущей корзины пользователя."""
+
     service = OrderService()
 
     comment = request.comment
@@ -114,11 +248,12 @@ async def create_order(
     try:
         await notify_admins_about_order(order)
     except Exception as error:
-        # Заказ уже создан в базе.
-        # Ошибка уведомления не должна возвращать пользователю ошибку оформления.
+        # Заказ уже сохранён в базе.
+        # Ошибка Telegram не должна превращать успешный заказ
+        # в ошибку оформления для пользователя.
         print(
-            f"Не удалось отправить уведомление "
+            "Не удалось отправить уведомление "
             f"о заказе №{order.id}: {error}"
         )
 
-    return serialize_order(order)
+    return serialize_created_order(order)

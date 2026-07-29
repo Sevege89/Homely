@@ -36,6 +36,15 @@
         </button>
 
         <button
+            id="orders-navigation-button"
+            class="navigation-button"
+            type="button"
+        >
+            <span class="navigation-icon">📦</span>
+            <span>Заказы</span>
+        </button>
+
+        <button
             id="profile-navigation-button"
             class="navigation-button"
             type="button"
@@ -89,6 +98,64 @@
                 class="dishes"
             ></div>
         </section>
+    </main>
+
+    <main
+        id="orders-page"
+        class="page orders-page page-hidden"
+    >
+        <section>
+            <div class="section-heading">
+                <div>
+                    <p class="eyebrow">История заказов</p>
+                    <h2>Ваши заказы</h2>
+                </div>
+
+                <button
+                    id="refresh-orders-button"
+                    class="refresh-orders-button"
+                    type="button"
+                >
+                    Обновить
+                </button>
+            </div>
+
+            <p class="orders-description">
+                Здесь отображаются все ваши заказы и их текущие статусы.
+            </p>
+        </section>
+
+        <section
+            id="orders-loading"
+            class="status status-hidden"
+        >
+            Загружаем заказы...
+        </section>
+
+        <section
+            id="orders-empty"
+            class="orders-empty orders-empty-hidden"
+        >
+            <div class="orders-empty-icon">📦</div>
+            <h3>Заказов пока нет</h3>
+
+            <p>
+                После оформления заказа он появится на этой странице.
+            </p>
+
+            <button
+                id="orders-go-menu-button"
+                class="orders-go-menu-button"
+                type="button"
+            >
+                Перейти в меню
+            </button>
+        </section>
+
+        <section
+            id="orders-list"
+            class="orders-list"
+        ></section>
     </main>
 
     <main
@@ -360,6 +427,91 @@
             >
                 Вернуться в меню
             </button>
+        </section>
+    </div>
+
+    <div
+        id="order-details-overlay"
+        class="order-details-overlay order-details-overlay-hidden"
+    >
+        <section class="order-details-panel">
+            <div class="order-details-header">
+                <div>
+                    <p class="eyebrow">Детали заказа</p>
+                    <h2 id="order-details-title">Заказ №0</h2>
+                </div>
+
+                <button
+                    id="close-order-details-button"
+                    class="close-button"
+                    type="button"
+                    aria-label="Закрыть детали заказа"
+                >
+                    ×
+                </button>
+            </div>
+
+            <div
+                id="order-details-loading"
+                class="status"
+            >
+                Загружаем заказ...
+            </div>
+
+            <div
+                id="order-details-content"
+                class="order-details-content order-details-content-hidden"
+            >
+                <div class="order-details-summary">
+                    <div>
+                        <span>Статус</span>
+
+                        <strong
+                            id="order-details-status"
+                            class="order-status-badge"
+                        >
+                            Новый
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>Дата</span>
+                        <strong id="order-details-date">—</strong>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="order-details-section-title">
+                        Состав заказа
+                    </p>
+
+                    <div
+                        id="order-details-items"
+                        class="order-details-items"
+                    ></div>
+                </div>
+
+                <div
+                    id="order-details-comment-block"
+                    class="order-details-block order-details-block-hidden"
+                >
+                    <span>Комментарий к заказу</span>
+                    <strong id="order-details-comment">—</strong>
+                </div>
+
+                <div
+                    id="order-details-address-block"
+                    class="order-details-block"
+                >
+                    <span>Адрес доставки</span>
+                    <strong id="order-details-address">—</strong>
+                </div>
+
+                <div class="order-details-total">
+                    <span>Итого</span>
+                    <strong id="order-details-total">0 ₫</strong>
+                </div>
+            </div>
         </section>
     </div>
 
