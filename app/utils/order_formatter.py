@@ -2,7 +2,7 @@ from app.models.order import Order, OrderStatus
 
 
 class OrderFormatter:
-    """Форматирование информации о заказах для сообщений Telegram."""
+    """Форматирование заказов для сообщений Telegram."""
 
     _STATUS_LABELS: dict[OrderStatus, str] = {
         OrderStatus.NEW: "🆕 Новый",
@@ -15,18 +15,36 @@ class OrderFormatter:
 
     @staticmethod
     def format_money(amount: int) -> str:
-        return f"{amount:,}".replace(",", " ") + " ₫"
+        """Форматирует сумму во вьетнамских донгах."""
+
+        formatted_amount = f"{amount:,}".replace(",", " ")
+
+        return f"{formatted_amount} ₫"
 
     @classmethod
-    def format_status(cls, status: OrderStatus) -> str:
-        return cls._STATUS_LABELS.get(status, status.value)
+    def format_status(
+        cls,
+        status: OrderStatus,
+    ) -> str:
+        """Возвращает понятное название статуса."""
+
+        return cls._STATUS_LABELS.get(
+            status,
+            status.value,
+        )
 
     @classmethod
     def format_orders_list(
         cls,
         orders: list[Order],
     ) -> str:
-        """Список заказов для администратора."""
+        """Формирует список заказов для администратора."""
+
+        if not orders:
+            return (
+                "<b>📦 Последние заказы</b>\n\n"
+                "Заказов пока нет."
+            )
 
         lines = [
             "<b>📦 Последние заказы</b>",
@@ -47,7 +65,7 @@ class OrderFormatter:
         cls,
         orders: list[Order],
     ) -> str:
-        """История заказов пользователя."""
+        """Формирует историю заказов пользователя."""
 
         if not orders:
             return (
@@ -55,23 +73,20 @@ class OrderFormatter:
                 "У вас пока нет оформленных заказов."
             )
 
-        lines = [
-            "<b>📦 Мои заказы</b>",
-            "",
-            "Выберите заказ:",
-        ]
-
-        return "\n".join(lines)
+        return (
+            "<b>📦 Мои заказы</b>\n\n"
+            "Выберите заказ:"
+        )
 
     @classmethod
     def format_items(
         cls,
         order: Order,
     ) -> str:
-        """Формирует список позиций заказа."""
+        """Формирует состав заказа."""
 
         if not order.items:
-            return "Нет позиций."
+            return "В заказе нет позиций."
 
         lines: list[str] = []
 
@@ -79,10 +94,9 @@ class OrderFormatter:
             item_total = item.price * item.quantity
 
             lines.append(
-                f"🍽 {item.dish_name}\n"
-                f"{item.quantity} × "
-                f"{cls.format_money(item.price)}"
-                f" = "
+                f"• <b>{item.dish_name}</b>\n"
+                f"  {item.quantity} × "
+                f"{cls.format_money(item.price)} = "
                 f"{cls.format_money(item_total)}"
             )
 
@@ -93,42 +107,69 @@ class OrderFormatter:
         cls,
         order: Order,
     ) -> str:
-        """Карточка заказа для администратора."""
+        """Формирует полную карточку заказа для администратора."""
 
-        customer_name = order.user.first_name
+        customer_name = (
+            order.user.delivery_name
+            or order.user.first_name
+        )
 
-        if order.user.last_name:
-            customer_name += f" {order.user.last_name}"
+        if (
+            not order.user.delivery_name
+            and order.user.last_name
+        ):
+            customer_name = (
+                f"{customer_name} "
+                f"{order.user.last_name}"
+            )
 
         phone = order.user.phone or "Не указан"
+        address = order.user.address or "Не указан"
 
-        username = (
+        address_comment = (
+            order.user.address_comment
+            or "Нет"
+        )
+
+        telegram_username = (
             f"@{order.user.username}"
             if order.user.username
             else "Не указан"
         )
 
         lines = [
-            f"<b>📦 Заказ №{order.id}</b>",
+            f"<b>📦 Новый заказ №{order.id}</b>",
             "",
-            f"Статус: {cls.format_status(order.status)}",
+            f"<b>Статус:</b> "
+            f"{cls.format_status(order.status)}",
             "",
-            "<b>👤 Клиент</b>",
-            f"Имя: {customer_name}",
-            f"Телефон: {phone}",
-            f"Telegram: {username}",
+            "<b>👤 Получатель</b>",
+            customer_name,
             "",
-            "<b>🍽 Состав заказа</b>",
+            "<b>📞 Телефон</b>",
+            phone,
+            "",
+            "<b>📍 Адрес доставки</b>",
+            address,
+            "",
+            "<b>📝 Комментарий к адресу</b>",
+            address_comment,
+            "",
+            "<b>💬 Telegram</b>",
+            telegram_username,
+            "",
+            "<b>🍔 Состав заказа</b>",
             cls.format_items(order),
             "",
-            f"<b>💰 Итого:</b> {cls.format_money(order.total_amount)}",
+            f"<b>💰 Итого:</b> "
+            f"{cls.format_money(order.total_amount)}",
         ]
 
         if order.comment:
             lines.extend(
                 [
                     "",
-                    "<b>💬 Комментарий</b>",
+                    "<b>💬 Комментарий к заказу</b>",
                     order.comment,
                 ]
             )
@@ -140,24 +181,26 @@ class OrderFormatter:
         cls,
         order: Order,
     ) -> str:
-        """Карточка заказа для пользователя."""
+        """Формирует карточку заказа для пользователя."""
 
         lines = [
             f"<b>📦 Заказ №{order.id}</b>",
             "",
-            f"<b>Статус:</b> {cls.format_status(order.status)}",
+            f"<b>Статус:</b> "
+            f"{cls.format_status(order.status)}",
             "",
-            "<b>🍽 Состав заказа</b>",
+            "<b>🍔 Состав заказа</b>",
             cls.format_items(order),
             "",
-            f"<b>💰 Итого:</b> {cls.format_money(order.total_amount)}",
+            f"<b>💰 Итого:</b> "
+            f"{cls.format_money(order.total_amount)}",
         ]
 
         if order.comment:
             lines.extend(
                 [
                     "",
-                    "<b>💬 Комментарий</b>",
+                    "<b>💬 Комментарий к заказу</b>",
                     order.comment,
                 ]
             )

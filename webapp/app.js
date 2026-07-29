@@ -60,6 +60,10 @@ const profileSummaryCommentRow = document.getElementById(
     "profile-summary-comment-row",
 );
 
+const editProfileButton = document.getElementById(
+    "edit-profile-button",
+);
+
 const profileForm = document.getElementById(
     "profile-form",
 );
@@ -113,7 +117,6 @@ const successCloseButton = document.getElementById(
 let categories = [];
 let dishes = [];
 let activeCategoryId = null;
-let activePage = "menu";
 
 let cartData = {
     items: [],
@@ -159,10 +162,7 @@ function getTelegramId() {
 const telegramId = getTelegramId();
 
 
-async function requestJson(
-    url,
-    options = {},
-) {
+async function requestJson(url, options = {}) {
     const response = await fetch(url, {
         ...options,
         headers: {
@@ -210,7 +210,7 @@ function showMessage(message) {
             telegramWebApp.showAlert(message);
             return;
         } catch {
-            // В обычном браузере Telegram popup недоступен.
+            // Telegram popup недоступен.
         }
     }
 
@@ -234,9 +234,21 @@ function formatPrice(price) {
 }
 
 
-function setActivePage(pageName) {
-    activePage = pageName;
+function scrollToProfileContent() {
+    window.requestAnimationFrame(() => {
+        const target = profileData.is_complete
+            ? profileSummary
+            : profileForm;
 
+        target.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+        });
+    });
+}
+
+
+function setActivePage(pageName) {
     const isMenuPage = pageName === "menu";
 
     menuPage.classList.toggle(
@@ -259,16 +271,18 @@ function setActivePage(pageName) {
         !isMenuPage,
     );
 
+    renderCartBar();
+
     if (isMenuPage) {
-        renderCartBar();
-    } else {
-        cartBar.classList.add("cart-bar-hidden");
+        window.scrollTo({
+            top: 0,
+            behavior: "smooth",
+        });
+
+        return;
     }
 
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth",
-    });
+    scrollToProfileContent();
 }
 
 
@@ -305,6 +319,10 @@ function renderProfileSummary() {
             "profile-summary-hidden",
         );
 
+        profileForm.classList.remove(
+            "profile-form-hidden",
+        );
+
         return;
     }
 
@@ -332,6 +350,10 @@ function renderProfileSummary() {
     profileSummary.classList.remove(
         "profile-summary-hidden",
     );
+
+    profileForm.classList.add(
+        "profile-form-hidden",
+    );
 }
 
 
@@ -350,17 +372,7 @@ function renderProfile() {
 
 async function loadProfile() {
     if (!telegramId) {
-        profileData = {
-            telegram_id: null,
-            delivery_name: "",
-            phone: "",
-            address: "",
-            address_comment: "",
-            is_complete: false,
-        };
-
         renderProfile();
-
         return;
     }
 
@@ -371,21 +383,14 @@ async function loadProfile() {
     } catch (error) {
         console.error(error);
 
-        if (error.status === 404) {
-            profileData = {
-                telegram_id: telegramId,
-                delivery_name: "",
-                phone: "",
-                address: "",
-                address_comment: "",
-                is_complete: false,
-            };
-        } else {
-            showMessage(
-                error.message ||
-                "Не удалось загрузить профиль.",
-            );
-        }
+        profileData = {
+            telegram_id: telegramId,
+            delivery_name: "",
+            phone: "",
+            address: "",
+            address_comment: "",
+            is_complete: false,
+        };
     }
 
     renderProfile();
@@ -396,10 +401,7 @@ async function saveProfile(event) {
     event.preventDefault();
 
     if (!telegramId) {
-        showMessage(
-            "Telegram ID не найден. Откройте Mini App через Telegram или передайте telegram_id в адресе страницы.",
-        );
-
+        showMessage("Telegram ID не найден.");
         return;
     }
 
@@ -420,32 +422,20 @@ async function saveProfile(event) {
         profileAddressCommentInput.value.trim();
 
     if (deliveryName.length < 2) {
-        showMessage(
-            "Укажите имя получателя.",
-        );
-
+        showMessage("Укажите имя получателя.");
         profileNameInput.focus();
-
         return;
     }
 
     if (phone.length < 6) {
-        showMessage(
-            "Укажите корректный номер телефона.",
-        );
-
+        showMessage("Укажите номер телефона.");
         profilePhoneInput.focus();
-
         return;
     }
 
     if (address.length < 5) {
-        showMessage(
-            "Укажите адрес доставки.",
-        );
-
+        showMessage("Укажите адрес доставки.");
         profileAddressInput.focus();
-
         return;
     }
 
@@ -473,32 +463,15 @@ async function saveProfile(event) {
 
         renderProfile();
 
-        try {
-            telegramWebApp?.HapticFeedback?.notificationOccurred(
-                "success",
-            );
-        } catch {
-            // В обычном браузере вибрация недоступна.
-        }
+        profileSummary.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+        });
 
-        showMessage(
-            "Профиль сохранён. Теперь данные будут использоваться автоматически при оформлении заказа.",
-        );
+        showMessage("Профиль сохранён.");
     } catch (error) {
         console.error(error);
-
-        try {
-            telegramWebApp?.HapticFeedback?.notificationOccurred(
-                "error",
-            );
-        } catch {
-            // В обычном браузере вибрация недоступна.
-        }
-
-        showMessage(
-            error.message ||
-            "Не удалось сохранить профиль.",
-        );
+        showMessage(error.message);
     } finally {
         profileRequestInProgress = false;
 
@@ -587,19 +560,8 @@ function renderCategories() {
 }
 
 
-async function updateCart(
-    action,
-    dishId,
-) {
-    if (!telegramId) {
-        showMessage(
-            "Telegram ID не найден. Для проверки в браузере откройте страницу с параметром ?telegram_id=ВАШ_ID",
-        );
-
-        return;
-    }
-
-    if (requestInProgress) {
+async function updateCart(action, dishId) {
+    if (!telegramId || requestInProgress) {
         return;
     }
 
@@ -620,30 +582,12 @@ async function updateCart(
         renderDishes();
         renderCartBar();
         renderCartItems();
-
-        try {
-            telegramWebApp?.HapticFeedback?.impactOccurred(
-                "light",
-            );
-        } catch {
-            // В обычном браузере вибрация недоступна.
-        }
     } catch (error) {
         console.error(error);
         showMessage(error.message);
     } finally {
         requestInProgress = false;
     }
-}
-
-
-async function addDish(dish) {
-    await updateCart("add", dish.id);
-}
-
-
-async function removeDish(dish) {
-    await updateCart("remove", dish.id);
 }
 
 
@@ -662,7 +606,7 @@ function createDishActions(dish) {
         button.textContent = "Добавить";
 
         button.addEventListener("click", async () => {
-            await addDish(dish);
+            await updateCart("add", dish.id);
         });
 
         actions.appendChild(button);
@@ -681,7 +625,7 @@ function createDishActions(dish) {
     minusButton.textContent = "−";
 
     minusButton.addEventListener("click", async () => {
-        await removeDish(dish);
+        await updateCart("remove", dish.id);
     });
 
     const quantityElement = document.createElement("span");
@@ -696,7 +640,7 @@ function createDishActions(dish) {
     plusButton.textContent = "+";
 
     plusButton.addEventListener("click", async () => {
-        await addDish(dish);
+        await updateCart("add", dish.id);
     });
 
     control.append(
@@ -729,20 +673,16 @@ function renderDishes() {
         const image = createDishImage(dish);
 
         const content = document.createElement("div");
-
         content.className = "dish-content";
 
         const top = document.createElement("div");
-
         top.className = "dish-top";
 
         const name = document.createElement("h3");
-
         name.className = "dish-name";
         name.textContent = dish.name;
 
         const price = document.createElement("p");
-
         price.className = "dish-price";
         price.textContent = formatPrice(dish.price);
 
@@ -753,20 +693,15 @@ function renderDishes() {
             dish.description ||
             "Описание пока не добавлено.";
 
-        const actions = createDishActions(dish);
-
         top.append(name, price);
 
         content.append(
             top,
             description,
-            actions,
+            createDishActions(dish),
         );
 
-        card.append(
-            image,
-            content,
-        );
+        card.append(image, content);
 
         dishesContainer.appendChild(card);
     });
@@ -774,10 +709,7 @@ function renderDishes() {
 
 
 function renderCartBar() {
-    if (
-        activePage !== "menu" ||
-        cartData.total_quantity === 0
-    ) {
+    if (cartData.total_quantity === 0) {
         cartBar.classList.add("cart-bar-hidden");
         return;
     }
@@ -901,15 +833,6 @@ function renderCartItems() {
 
 async function loadCart() {
     if (!telegramId) {
-        cartData = {
-            items: [],
-            total_quantity: 0,
-            total_price: 0,
-        };
-
-        renderCartBar();
-        renderCartItems();
-
         return;
     }
 
@@ -1023,62 +946,9 @@ async function selectCategory(category) {
 }
 
 
-async function initializeApp() {
-    showStatus("Загружаем меню...");
-
-    const menuPromise = Promise.all([
-        requestJson("/categories/"),
-
-        telegramId
-            ? requestJson(
-                `/cart?telegram_id=${telegramId}`,
-            )
-            : Promise.resolve({
-                items: [],
-                total_quantity: 0,
-                total_price: 0,
-            }),
-    ]);
-
-    const profilePromise = loadProfile();
-
-    try {
-        const results = await menuPromise;
-
-        categories = results[0];
-        cartData = results[1];
-
-        renderCartBar();
-        renderCartItems();
-
-        if (categories.length === 0) {
-            showStatus("Категории пока не добавлены.");
-
-            await profilePromise;
-
-            return;
-        }
-
-        renderCategories();
-
-        await selectCategory(categories[0]);
-        await profilePromise;
-    } catch (error) {
-        console.error(error);
-
-        showStatus("Не удалось загрузить меню.");
-
-        await profilePromise;
-    }
-}
-
-
 async function checkout() {
     if (!telegramId) {
-        showMessage(
-            "Telegram ID не найден. Откройте Mini App через Telegram или передайте telegram_id в адресе страницы.",
-        );
-
+        showMessage("Telegram ID не найден.");
         return;
     }
 
@@ -1095,16 +965,6 @@ async function checkout() {
         renderProfile();
     } catch (error) {
         console.error(error);
-
-        if (error.status !== 404) {
-            showMessage(
-                error.message ||
-                "Не удалось проверить профиль.",
-            );
-
-            return;
-        }
-
         profileData.is_complete = false;
     }
 
@@ -1113,7 +973,7 @@ async function checkout() {
         setActivePage("profile");
 
         showMessage(
-            "Перед оформлением заказа заполните имя, телефон и адрес доставки.",
+            "Перед оформлением заказа заполните профиль.",
         );
 
         return;
@@ -1126,7 +986,8 @@ async function checkout() {
     requestInProgress = true;
 
     checkoutButton.disabled = true;
-    checkoutButton.textContent = "Оформляем заказ...";
+    checkoutButton.textContent =
+        "Оформляем заказ...";
 
     try {
         const order = await requestJson(
@@ -1144,29 +1005,9 @@ async function checkout() {
 
         closeCart();
         openSuccessScreen(order);
-
-        try {
-            telegramWebApp?.HapticFeedback?.notificationOccurred(
-                "success",
-            );
-        } catch {
-            // В обычном браузере вибрация недоступна.
-        }
     } catch (error) {
         console.error(error);
-
-        try {
-            telegramWebApp?.HapticFeedback?.notificationOccurred(
-                "error",
-            );
-        } catch {
-            // В обычном браузере вибрация недоступна.
-        }
-
-        showMessage(
-            error.message ||
-            "Не удалось оформить заказ.",
-        );
+        showMessage(error.message);
     } finally {
         requestInProgress = false;
 
@@ -1175,6 +1016,47 @@ async function checkout() {
 
         checkoutButton.textContent =
             "Оформить заказ";
+    }
+}
+
+
+async function initializeApp() {
+    showStatus("Загружаем меню...");
+
+    try {
+        const results = await Promise.all([
+            requestJson("/categories/"),
+
+            telegramId
+                ? requestJson(
+                    `/cart?telegram_id=${telegramId}`,
+                )
+                : Promise.resolve({
+                    items: [],
+                    total_quantity: 0,
+                    total_price: 0,
+                }),
+
+            loadProfile(),
+        ]);
+
+        categories = results[0];
+        cartData = results[1];
+
+        renderCartBar();
+        renderCartItems();
+
+        if (categories.length === 0) {
+            showStatus("Категории пока не добавлены.");
+            return;
+        }
+
+        renderCategories();
+
+        await selectCategory(categories[0]);
+    } catch (error) {
+        console.error(error);
+        showStatus("Не удалось загрузить меню.");
     }
 }
 
@@ -1190,6 +1072,22 @@ profileNavigationButton.addEventListener(
     "click",
     () => {
         setActivePage("profile");
+    },
+);
+
+editProfileButton.addEventListener(
+    "click",
+    () => {
+        profileForm.classList.remove(
+            "profile-form-hidden",
+        );
+
+        window.requestAnimationFrame(() => {
+            profileForm.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+            });
+        });
     },
 );
 

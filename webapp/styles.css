@@ -310,7 +310,7 @@ button:disabled {
     white-space: nowrap;
 }
 
-/* Статус загрузки */
+/* Статус */
 
 .status {
     padding: 20px;
@@ -408,8 +408,6 @@ button:disabled {
     justify-content: flex-end;
 }
 
-/* Кнопка добавления */
-
 .add-button {
     min-width: 120px;
 
@@ -424,10 +422,6 @@ button:disabled {
     font-weight: 800;
 
     cursor: pointer;
-
-    transition:
-        background 0.15s ease,
-        transform 0.15s ease;
 }
 
 .add-button:hover {
@@ -438,8 +432,6 @@ button:disabled {
     transform: scale(0.97);
     background: var(--accent-dark);
 }
-
-/* Изменение количества */
 
 .quantity-control {
     display: flex;
@@ -609,6 +601,10 @@ button:disabled {
     box-shadow: var(--shadow);
 }
 
+.profile-form-hidden {
+    display: none;
+}
+
 .profile-field {
     display: flex;
     flex-direction: column;
@@ -639,11 +635,6 @@ button:disabled {
 
     background: var(--surface-secondary);
     color: var(--text-primary);
-
-    transition:
-        border-color 0.15s ease,
-        box-shadow 0.15s ease,
-        background 0.15s ease;
 }
 
 .profile-input::placeholder {
@@ -685,10 +676,6 @@ button:disabled {
     font-weight: 900;
 
     cursor: pointer;
-
-    transition:
-        background 0.15s ease,
-        transform 0.15s ease;
 }
 
 .save-profile-button:hover {
@@ -700,7 +687,32 @@ button:disabled {
     background: var(--accent-dark);
 }
 
-/* Нижняя панель корзины */
+.edit-profile-button {
+    width: 100%;
+
+    margin-top: 18px;
+    padding: 12px;
+
+    border: 1px solid rgba(49, 196, 108, 0.45);
+    border-radius: 15px;
+
+    background: transparent;
+    color: var(--text-primary);
+
+    font-weight: 800;
+
+    cursor: pointer;
+}
+
+.edit-profile-button:hover {
+    background: rgba(49, 196, 108, 0.12);
+}
+
+.edit-profile-button:active {
+    transform: scale(0.98);
+}
+
+/* Панель корзины */
 
 .cart-bar {
     position: fixed;
@@ -765,7 +777,7 @@ button:disabled {
     transform: scale(0.97);
 }
 
-/* Затемнение корзины */
+/* Корзина */
 
 .cart-overlay {
     position: fixed;
@@ -787,8 +799,6 @@ button:disabled {
     display: none;
 }
 
-/* Панель корзины */
-
 .cart-panel {
     width: 100%;
     max-width: 760px;
@@ -804,9 +814,6 @@ button:disabled {
     border-radius: 26px 26px 0 0;
 
     background: #0d0d0d;
-
-    box-shadow:
-        0 -20px 60px rgba(0, 0, 0, 0.65);
 }
 
 .cart-header {
@@ -845,20 +852,9 @@ button:disabled {
     color: var(--text-primary);
 
     font-size: 28px;
-    line-height: 1;
 
     cursor: pointer;
 }
-
-.close-button:hover {
-    background: var(--surface-hover);
-}
-
-.close-button:active {
-    transform: scale(0.96);
-}
-
-/* Товары в корзине */
 
 .cart-items {
     display: flex;
@@ -908,8 +904,6 @@ button:disabled {
 .cart-item-name {
     margin: 0 0 5px;
 
-    color: var(--text-primary);
-
     font-size: 16px;
     font-weight: 800;
 }
@@ -943,29 +937,16 @@ button:disabled {
     color: var(--text-primary);
 
     font-size: 20px;
-    line-height: 1;
 
     cursor: pointer;
-}
-
-.cart-small-button:hover {
-    background: var(--surface-hover);
-}
-
-.cart-small-button:active {
-    transform: scale(0.95);
 }
 
 .cart-item-quantity {
     min-width: 20px;
 
-    color: var(--text-primary);
-
     text-align: center;
     font-weight: 800;
 }
-
-/* Нижняя часть корзины */
 
 .cart-footer {
     position: sticky;
@@ -1009,19 +990,6 @@ button:disabled {
     font-weight: 900;
 
     cursor: pointer;
-
-    transition:
-        background 0.15s ease,
-        transform 0.15s ease;
-}
-
-.checkout-button:hover {
-    background: var(--accent-hover);
-}
-
-.checkout-button:active {
-    transform: scale(0.98);
-    background: var(--accent-dark);
 }
 
 .clear-cart-button {
@@ -1041,12 +1009,7 @@ button:disabled {
     cursor: pointer;
 }
 
-.clear-cart-button:hover {
-    background: var(--surface);
-    color: var(--text-primary);
-}
-
-/* Экран успешного заказа */
+/* Успешный заказ */
 
 .success-overlay {
     position: fixed;
@@ -1059,9 +1022,6 @@ button:disabled {
     padding: 20px;
 
     background: rgba(0, 0, 0, 0.82);
-
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
 }
 
 .success-overlay-hidden {
@@ -1078,9 +1038,6 @@ button:disabled {
     border-radius: 28px;
 
     background: #0d0d0d;
-
-    box-shadow:
-        0 24px 80px rgba(0, 0, 0, 0.75);
 
     text-align: center;
 }
@@ -1105,8 +1062,6 @@ button:disabled {
 
 .success-card h2 {
     margin: 8px 0 0;
-
-    color: var(--text-primary);
 
     font-size: 27px;
 }
@@ -1142,10 +1097,6 @@ button:disabled {
     background: var(--surface);
 }
 
-.success-total span {
-    color: var(--text-secondary);
-}
-
 .success-total strong {
     color: var(--accent);
 
@@ -1169,22 +1120,9 @@ button:disabled {
     cursor: pointer;
 }
 
-.success-close-button:hover {
-    background: var(--accent-hover);
-}
-
-.success-close-button:active {
-    transform: scale(0.98);
-    background: var(--accent-dark);
-}
-
 /* Мобильная адаптация */
 
 @media (max-width: 480px) {
-    body {
-        padding-bottom: 100px;
-    }
-
     .header {
         padding: 18px 16px 16px;
     }
@@ -1213,26 +1151,8 @@ button:disabled {
         padding: 18px 12px;
     }
 
-    .section-heading h2 {
-        font-size: 22px;
-    }
-
-    .category-button {
-        padding: 10px 13px;
-
-        border-radius: 15px;
-    }
-
     .dish-image {
         height: 200px;
-    }
-
-    .profile-form {
-        padding: 15px;
-    }
-
-    .profile-summary {
-        padding: 15px;
     }
 
     .profile-summary-row {
@@ -1257,17 +1177,7 @@ button:disabled {
         grid-column: 1 / -1;
         justify-content: flex-end;
     }
-
-    .success-card {
-        padding: 26px 18px 18px;
-    }
-
-    .success-card h2 {
-        font-size: 24px;
-    }
 }
-
-/* Две колонки на широком экране */
 
 @media (min-width: 640px) {
     .dishes {
