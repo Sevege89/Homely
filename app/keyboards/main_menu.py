@@ -1,9 +1,26 @@
-from aiogram.types import KeyboardButton, ReplyKeyboardMarkup
+from aiogram.types import (
+    KeyboardButton,
+    ReplyKeyboardMarkup,
+    WebAppInfo,
+)
 
-from app.constants.buttons import ADMIN_PANEL_BUTTON
+from app.constants.buttons import (
+    ADMIN_PANEL_BUTTON,
+    OPEN_HOMELY_BUTTON,
+)
+from config import WEB_APP_URL
+
 
 main_menu = ReplyKeyboardMarkup(
     keyboard=[
+        [
+            KeyboardButton(
+                text=OPEN_HOMELY_BUTTON,
+                web_app=WebAppInfo(
+                    url=WEB_APP_URL,
+                ),
+            ),
+        ],
         [
             KeyboardButton(text="🍔 Меню"),
             KeyboardButton(text="🛒 Корзина"),

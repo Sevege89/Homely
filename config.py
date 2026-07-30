@@ -7,6 +7,7 @@ load_dotenv()
 
 BOT_TOKEN = os.getenv("BOT_TOKEN")
 DATABASE_URL = os.getenv("DATABASE_URL")
+WEB_APP_URL = os.getenv("WEB_APP_URL")
 
 ADMIN_IDS = [
     int(admin_id)
@@ -20,3 +21,11 @@ if not BOT_TOKEN:
 
 if not DATABASE_URL:
     raise ValueError("Не найден DATABASE_URL в .env")
+
+if not WEB_APP_URL:
+    raise ValueError("Не найден WEB_APP_URL в .env")
+
+if not WEB_APP_URL.startswith("https://"):
+    raise ValueError(
+        "WEB_APP_URL должен начинаться с https://"
+    )
