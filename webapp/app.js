@@ -1107,8 +1107,12 @@ async function checkout() {
 
         await loadCart();
 
+        ordersLoaded = false;
+
         closeCart();
         openSuccessScreen(order);
+
+        loadOrders(true);
     } catch (error) {
         console.error(error);
         showMessage(error.message);
