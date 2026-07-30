@@ -1,9 +1,15 @@
-from fastapi import APIRouter, HTTPException, Query, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field, field_validator
 
+from app.api.dependencies.telegram_auth import (
+    get_current_telegram_id,
+)
 from app.models.user import User
 from app.services.order_exceptions import UserNotFoundError
 from app.services.user_service import UserService
+
 
 router = APIRouter(
     prefix="/profile",
@@ -11,11 +17,13 @@ router = APIRouter(
 )
 
 
-class UpdateProfileRequest(BaseModel):
-    telegram_id: int = Field(
-        gt=0,
-    )
+CurrentTelegramId = Annotated[
+    int,
+    Depends(get_current_telegram_id),
+]
 
+
+class UpdateProfileRequest(BaseModel):
     delivery_name: str = Field(
         min_length=2,
         max_length=150,
@@ -83,7 +91,7 @@ def serialize_profile(
 
 @router.get("")
 async def get_profile(
-    telegram_id: int = Query(gt=0),
+    telegram_id: CurrentTelegramId,
 ) -> dict:
     service = UserService()
 
@@ -104,12 +112,13 @@ async def get_profile(
 @router.put("")
 async def update_profile(
     request: UpdateProfileRequest,
+    telegram_id: CurrentTelegramId,
 ) -> dict:
     service = UserService()
 
     try:
         user = await service.update_profile(
-            telegram_id=request.telegram_id,
+            telegram_id=telegram_id,
             delivery_name=request.delivery_name,
             phone=request.phone,
             address=request.address,

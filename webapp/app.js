@@ -219,37 +219,23 @@ let ordersRequestInProgress = false;
 let requestInProgress = false;
 let profileRequestInProgress = false;
 
-
-function getTelegramId() {
-    const telegramId =
-        telegramWebApp?.initDataUnsafe?.user?.id;
-
-    if (telegramId) {
-        return Number(telegramId);
-    }
-
-    const queryParameters = new URLSearchParams(
-        window.location.search,
-    );
-
-    const testTelegramId = queryParameters.get("telegram_id");
-
-    if (testTelegramId) {
-        return Number(testTelegramId);
-    }
-
-    return null;
-}
-
-
-const telegramId = getTelegramId();
-
+const telegramInitData =
+    telegramWebApp?.initData || "";
 
 async function requestJson(url, options = {}) {
+    const authenticationHeaders =
+        telegramInitData
+            ? {
+                "X-Telegram-Init-Data":
+                    telegramInitData,
+            }
+            : {};
+
     const response = await fetch(url, {
         ...options,
         headers: {
             "Content-Type": "application/json",
+            ...authenticationHeaders,
             ...options.headers,
         },
     });
@@ -265,7 +251,8 @@ async function requestJson(url, options = {}) {
     if (!response.ok) {
         const detail = payload?.detail;
 
-        let message = `Ошибка запроса: ${response.status}`;
+        let message =
+            `Ошибка запроса: ${response.status}`;
 
         if (typeof detail === "string") {
             message = detail;
@@ -285,7 +272,6 @@ async function requestJson(url, options = {}) {
 
     return payload;
 }
-
 
 function showMessage(message) {
     if (telegramWebApp?.showAlert) {
@@ -475,20 +461,20 @@ function renderProfile() {
 
 
 async function loadProfile() {
-    if (!telegramId) {
+    if (!telegramInitData) {
         renderProfile();
         return;
     }
 
     try {
         profileData = await requestJson(
-            `/profile?telegram_id=${telegramId}`,
+            `/profile`,
         );
     } catch (error) {
         console.error(error);
 
         profileData = {
-            telegram_id: telegramId,
+            telegram_id: null,
             delivery_name: "",
             phone: "",
             address: "",
@@ -504,7 +490,7 @@ async function loadProfile() {
 async function saveProfile(event) {
     event.preventDefault();
 
-    if (!telegramId) {
+    if (!telegramInitData) {
         showMessage("Telegram ID не найден.");
         return;
     }
@@ -555,7 +541,6 @@ async function saveProfile(event) {
             {
                 method: "PUT",
                 body: JSON.stringify({
-                    telegram_id: telegramId,
                     delivery_name: deliveryName,
                     phone,
                     address,
@@ -665,7 +650,7 @@ function renderCategories() {
 
 
 async function updateCart(action, dishId) {
-    if (!telegramId || requestInProgress) {
+    if (!telegramInitData || requestInProgress) {
         return;
     }
 
@@ -677,7 +662,6 @@ async function updateCart(action, dishId) {
             {
                 method: "POST",
                 body: JSON.stringify({
-                    telegram_id: telegramId,
                     dish_id: dishId,
                 }),
             },
@@ -936,13 +920,13 @@ function renderCartItems() {
 
 
 async function loadCart() {
-    if (!telegramId) {
+    if (!telegramInitData) {
         return;
     }
 
     try {
         cartData = await requestJson(
-            `/cart?telegram_id=${telegramId}`,
+            `/cart`,
         );
 
         renderCartBar();
@@ -1003,13 +987,13 @@ function closeSuccessScreen() {
 
 
 async function clearCart() {
-    if (!telegramId) {
+    if (!telegramInitData) {
         return;
     }
 
     try {
         cartData = await requestJson(
-            `/cart?telegram_id=${telegramId}`,
+            `/cart`,
             {
                 method: "DELETE",
             },
@@ -1051,7 +1035,7 @@ async function selectCategory(category) {
 
 
 async function checkout() {
-    if (!telegramId) {
+    if (!telegramInitData) {
         showMessage("Telegram ID не найден.");
         return;
     }
@@ -1063,7 +1047,7 @@ async function checkout() {
 
     try {
         profileData = await requestJson(
-            `/profile?telegram_id=${telegramId}`,
+            `/profile`,
         );
 
         renderProfile();
@@ -1099,7 +1083,6 @@ async function checkout() {
             {
                 method: "POST",
                 body: JSON.stringify({
-                    telegram_id: telegramId,
                     comment: null,
                 }),
             },
@@ -1135,9 +1118,9 @@ async function initializeApp() {
         const results = await Promise.all([
             requestJson("/categories/"),
 
-            telegramId
+            telegramInitData
                 ? requestJson(
-                    `/cart?telegram_id=${telegramId}`,
+                    `/cart`,
                 )
                 : Promise.resolve({
                     items: [],
@@ -1416,7 +1399,7 @@ async function openOrderDetails(orderId) {
 
     try {
         const order = await requestJson(
-            `/orders/history/${orderId}?telegram_id=${telegramId}`,
+            `/orders/history/${orderId}`,
         );
 
         renderOrderDetails(order);
@@ -1503,7 +1486,7 @@ function renderOrders() {
 
 
 async function loadOrders(force = false) {
-    if (!telegramId) {
+    if (!telegramInitData) {
         ordersLoading.classList.add(
             "status-hidden",
         );
@@ -1536,7 +1519,7 @@ async function loadOrders(force = false) {
 
     try {
         ordersData = await requestJson(
-            `/orders/history?telegram_id=${telegramId}`,
+            `/orders/history`,
         );
 
         ordersLoaded = true;

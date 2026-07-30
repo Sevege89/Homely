@@ -1,8 +1,14 @@
-from fastapi import APIRouter, HTTPException, Query, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app.api.dependencies.telegram_auth import (
+    get_current_telegram_id,
+)
 from app.services.cart_service import CartService
 from app.services.order_exceptions import UserNotFoundError
+
 
 router = APIRouter(
     prefix="/cart",
@@ -10,34 +16,42 @@ router = APIRouter(
 )
 
 
+CurrentTelegramId = Annotated[
+    int,
+    Depends(get_current_telegram_id),
+]
+
+
 class CartItemRequest(BaseModel):
-    telegram_id: int = Field(gt=0)
     dish_id: int = Field(gt=0)
 
 
 @router.get("")
 async def get_cart(
-    telegram_id: int = Query(gt=0),
+    telegram_id: CurrentTelegramId,
 ) -> dict:
     service = CartService()
 
-    return await service.get_cart_data(telegram_id)
+    return await service.get_cart_data(
+        telegram_id,
+    )
 
 
 @router.post("/add")
 async def add_cart_item(
     request: CartItemRequest,
+    telegram_id: CurrentTelegramId,
 ) -> dict:
     service = CartService()
 
     try:
         await service.add(
-            telegram_id=request.telegram_id,
+            telegram_id=telegram_id,
             dish_id=request.dish_id,
         )
 
         return await service.get_cart_data(
-            request.telegram_id,
+            telegram_id,
         )
 
     except UserNotFoundError as error:
@@ -50,17 +64,18 @@ async def add_cart_item(
 @router.post("/remove")
 async def remove_cart_item(
     request: CartItemRequest,
+    telegram_id: CurrentTelegramId,
 ) -> dict:
     service = CartService()
 
     try:
         await service.remove(
-            telegram_id=request.telegram_id,
+            telegram_id=telegram_id,
             dish_id=request.dish_id,
         )
 
         return await service.get_cart_data(
-            request.telegram_id,
+            telegram_id,
         )
 
     except UserNotFoundError as error:
@@ -72,11 +87,13 @@ async def remove_cart_item(
 
 @router.delete("")
 async def clear_cart(
-    telegram_id: int = Query(gt=0),
+    telegram_id: CurrentTelegramId,
 ) -> dict:
     service = CartService()
 
-    await service.clear(telegram_id)
+    await service.clear(
+        telegram_id,
+    )
 
     return {
         "items": [],

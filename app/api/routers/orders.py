@@ -1,7 +1,12 @@
+from typing import Annotated
+
 from aiogram import Bot
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app.api.dependencies.telegram_auth import (
+    get_current_telegram_id,
+)
 from app.models.order import Order
 from app.services.order_exceptions import (
     EmptyCartError,
@@ -19,10 +24,14 @@ router = APIRouter(
 )
 
 
+CurrentTelegramId = Annotated[
+    int,
+    Depends(get_current_telegram_id),
+]
+
+
 class CreateOrderRequest(BaseModel):
     """Данные для оформления заказа."""
-
-    telegram_id: int = Field(gt=0)
 
     comment: str | None = Field(
         default=None,
@@ -130,13 +139,10 @@ async def notify_admins_about_order(
     summary="История заказов пользователя",
 )
 async def get_order_history(
-    telegram_id: int = Query(
-        gt=0,
-        description="Telegram ID пользователя",
-    ),
+    telegram_id: CurrentTelegramId,
 ) -> list[dict]:
     """
-    Возвращает все заказы пользователя.
+    Возвращает все заказы текущего пользователя.
 
     Заказы отсортированы от новых к старым.
     """
@@ -165,10 +171,7 @@ async def get_order_history(
 )
 async def get_order_details(
     order_id: int,
-    telegram_id: int = Query(
-        gt=0,
-        description="Telegram ID пользователя",
-    ),
+    telegram_id: CurrentTelegramId,
 ) -> dict:
     """
     Возвращает полную информацию о конкретном заказе.
@@ -211,8 +214,9 @@ async def get_order_details(
 )
 async def create_order(
     request: CreateOrderRequest,
+    telegram_id: CurrentTelegramId,
 ) -> dict:
-    """Создаёт заказ из текущей корзины пользователя."""
+    """Создаёт заказ из корзины текущего пользователя."""
 
     service = OrderService()
 
@@ -223,7 +227,7 @@ async def create_order(
 
     try:
         order = await service.create_order_from_cart(
-            telegram_id=request.telegram_id,
+            telegram_id=telegram_id,
             comment=comment,
         )
 
