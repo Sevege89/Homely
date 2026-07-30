@@ -12,6 +12,10 @@ const menuNavigationButton = document.getElementById(
     "menu-navigation-button",
 );
 
+const ordersNavigationButton = document.getElementById(
+    "orders-navigation-button",
+);
+
 const profileNavigationButton = document.getElementById(
     "profile-navigation-button",
 );
@@ -21,7 +25,82 @@ const profileWarning = document.getElementById(
 );
 
 const menuPage = document.getElementById("menu-page");
-const profilePage = document.getElementById("profile-page");
+
+const ordersPage = document.getElementById(
+    "orders-page",
+);
+
+const profilePage = document.getElementById(
+    "profile-page",
+);
+
+const ordersLoading = document.getElementById(
+    "orders-loading",
+);
+
+const ordersEmpty = document.getElementById(
+    "orders-empty",
+);
+
+const ordersList = document.getElementById(
+    "orders-list",
+);
+
+const refreshOrdersButton = document.getElementById(
+    "refresh-orders-button",
+);
+
+const orderDetailsOverlay = document.getElementById(
+    "order-details-overlay",
+);
+
+const closeOrderDetailsButton = document.getElementById(
+    "close-order-details-button",
+);
+
+const orderDetailsTitle = document.getElementById(
+    "order-details-title",
+);
+
+const orderDetailsLoading = document.getElementById(
+    "order-details-loading",
+);
+
+const orderDetailsContent = document.getElementById(
+    "order-details-content",
+);
+
+const orderDetailsStatus = document.getElementById(
+    "order-details-status",
+);
+
+const orderDetailsDate = document.getElementById(
+    "order-details-date",
+);
+
+const orderDetailsItems = document.getElementById(
+    "order-details-items",
+);
+
+const orderDetailsCommentBlock = document.getElementById(
+    "order-details-comment-block",
+);
+
+const orderDetailsComment = document.getElementById(
+    "order-details-comment",
+);
+
+const orderDetailsAddressBlock = document.getElementById(
+    "order-details-address-block",
+);
+
+const orderDetailsAddress = document.getElementById(
+    "order-details-address",
+);
+
+const orderDetailsTotal = document.getElementById(
+    "order-details-total",
+);
 
 const categoriesContainer = document.getElementById("categories");
 const dishesContainer = document.getElementById("dishes");
@@ -132,6 +211,10 @@ let profileData = {
     address_comment: "",
     is_complete: false,
 };
+
+let ordersData = [];
+let ordersLoaded = false;
+let ordersRequestInProgress = false;
 
 let requestInProgress = false;
 let profileRequestInProgress = false;
@@ -250,15 +333,22 @@ function scrollToProfileContent() {
 
 function setActivePage(pageName) {
     const isMenuPage = pageName === "menu";
+    const isOrdersPage = pageName === "orders";
+    const isProfilePage = pageName === "profile";
 
     menuPage.classList.toggle(
         "page-hidden",
         !isMenuPage,
     );
 
+    ordersPage.classList.toggle(
+        "page-hidden",
+        !isOrdersPage,
+    );
+
     profilePage.classList.toggle(
         "page-hidden",
-        isMenuPage,
+        !isProfilePage,
     );
 
     menuNavigationButton.classList.toggle(
@@ -266,14 +356,21 @@ function setActivePage(pageName) {
         isMenuPage,
     );
 
+    ordersNavigationButton.classList.toggle(
+        "navigation-button-active",
+        isOrdersPage,
+    );
+
     profileNavigationButton.classList.toggle(
         "navigation-button-active",
-        !isMenuPage,
+        isProfilePage,
     );
 
     renderCartBar();
 
-    if (isMenuPage) {
+    if (isOrdersPage) {
+        loadOrders();
+
         window.scrollTo({
             top: 0,
             behavior: "smooth",
@@ -282,9 +379,16 @@ function setActivePage(pageName) {
         return;
     }
 
-    scrollToProfileContent();
-}
+    if (isProfilePage) {
+        scrollToProfileContent();
+        return;
+    }
 
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth",
+    });
+}
 
 function updateProfileWarning() {
     profileWarning.classList.toggle(
@@ -1068,10 +1172,38 @@ menuNavigationButton.addEventListener(
     },
 );
 
+ordersNavigationButton.addEventListener(
+    "click",
+    () => {
+        setActivePage("orders");
+    },
+);
+
 profileNavigationButton.addEventListener(
     "click",
     () => {
         setActivePage("profile");
+    },
+);
+
+refreshOrdersButton.addEventListener(
+    "click",
+    () => {
+        loadOrders(true);
+    },
+);
+
+closeOrderDetailsButton.addEventListener(
+    "click",
+    closeOrderDetails,
+);
+
+orderDetailsOverlay.addEventListener(
+    "click",
+    (event) => {
+        if (event.target === orderDetailsOverlay) {
+            closeOrderDetails();
+        }
     },
 );
 
@@ -1138,5 +1270,286 @@ successOverlay.addEventListener(
         }
     },
 );
+
+function closeOrderDetails() {
+    orderDetailsOverlay.classList.add(
+        "order-details-overlay-hidden",
+    );
+}
+
+function createOrderDetailsItem(item) {
+    const element = document.createElement("article");
+
+    element.className = "order-details-item";
+
+    const information = document.createElement("div");
+
+    const name = document.createElement("p");
+
+    name.className = "order-details-item-name";
+    name.textContent = item.dish_name;
+
+    const meta = document.createElement("p");
+
+    meta.className = "order-details-item-meta";
+    meta.textContent =
+        `${item.quantity} × ${formatPrice(item.price)}`;
+
+    information.append(name, meta);
+
+    const total = document.createElement("strong");
+
+    total.className = "order-details-item-total";
+
+    total.textContent = formatPrice(
+        item.total_amount ??
+        item.price * item.quantity,
+    );
+
+    element.append(
+        information,
+        total,
+    );
+
+    return element;
+}
+
+
+function renderOrderDetails(order) {
+    orderDetailsTitle.textContent =
+        `Заказ №${order.id}`;
+
+    const statusLabels = {
+        NEW: "Новый",
+        PENDING: "Ожидает подтверждения",
+        CONFIRMED: "Подтверждён",
+        PREPARING: "Готовится",
+        COOKING: "Готовится",
+        READY: "Готов",
+        DELIVERING: "Доставляется",
+        COMPLETED: "Выполнен",
+        CANCELLED: "Отменён",
+    };
+
+    const normalizedStatus = String(
+        order.status || "",
+    ).toUpperCase();
+
+    orderDetailsStatus.className =
+        `order-status-badge order-status-${normalizedStatus.toLowerCase()}`;
+
+    orderDetailsStatus.textContent =
+        statusLabels[normalizedStatus] ||
+        normalizedStatus;
+
+    orderDetailsDate.textContent = new Date(
+        order.created_at,
+    ).toLocaleString("ru-RU");
+
+    orderDetailsItems.innerHTML = "";
+
+    const items = Array.isArray(order.items)
+        ? order.items
+        : [];
+
+    items.forEach((item) => {
+        orderDetailsItems.appendChild(
+            createOrderDetailsItem(item),
+        );
+    });
+
+    const hasComment = Boolean(order.comment);
+
+    orderDetailsCommentBlock.classList.toggle(
+        "order-details-block-hidden",
+        !hasComment,
+    );
+
+    orderDetailsComment.textContent =
+        order.comment || "—";
+
+    const address = order.customer?.address;
+
+    orderDetailsAddressBlock.classList.toggle(
+        "order-details-block-hidden",
+        !address,
+    );
+
+    orderDetailsAddress.textContent =
+        address || "—";
+
+    orderDetailsTotal.textContent =
+        formatPrice(order.total_amount);
+
+    orderDetailsLoading.classList.add(
+        "status-hidden",
+    );
+
+    orderDetailsLoading.hidden = true;
+
+    orderDetailsContent.classList.remove(
+        "order-details-content-hidden",
+    );
+}
+
+async function openOrderDetails(orderId) {
+    orderDetailsOverlay.classList.remove(
+        "order-details-overlay-hidden",
+    );
+
+    orderDetailsTitle.textContent =
+        `Заказ №${orderId}`;
+
+    orderDetailsLoading.classList.remove(
+        "status-hidden",
+    );
+
+    orderDetailsLoading.hidden = false;
+
+    orderDetailsContent.classList.add(
+        "order-details-content-hidden",
+    );
+
+    try {
+        const order = await requestJson(
+            `/orders/history/${orderId}?telegram_id=${telegramId}`,
+        );
+
+        renderOrderDetails(order);
+    } catch (error) {
+        console.error(error);
+        showMessage(error.message);
+    }
+}
+
+function renderOrders() {
+    ordersList.innerHTML = "";
+
+    const hasOrders = ordersData.length > 0;
+
+    ordersEmpty.classList.toggle(
+        "orders-empty-hidden",
+        hasOrders,
+    );
+
+    ordersEmpty.hidden = hasOrders;
+
+    if (!hasOrders) {
+        return;
+    }
+
+    ordersData.forEach((order) => {
+        const card = document.createElement("article");
+
+        card.className = "order-card";
+
+        card.addEventListener(
+            "click",
+            () => {
+                openOrderDetails(order.id);
+            },
+        );
+
+        const title = document.createElement("strong");
+
+        title.textContent = `Заказ №${order.id}`;
+
+        const status = document.createElement("p");
+
+        const statusLabels = {
+            NEW: "Новый",
+            PENDING: "Ожидает подтверждения",
+            CONFIRMED: "Подтверждён",
+            PREPARING: "Готовится",
+            COOKING: "Готовится",
+            READY: "Готов",
+            DELIVERING: "Доставляется",
+            COMPLETED: "Выполнен",
+            CANCELLED: "Отменён",
+        };
+
+        const normalizedStatus = String(
+            order.status || "",
+        ).toUpperCase();
+
+        status.textContent =
+            statusLabels[normalizedStatus] ||
+            normalizedStatus;
+        const total = document.createElement("p");
+
+        total.textContent =
+            `Сумма: ${formatPrice(order.total_amount)}`;
+
+        const date = document.createElement("p");
+
+        date.textContent = new Date(
+            order.created_at,
+        ).toLocaleString("ru-RU");
+
+        card.append(
+            title,
+            status,
+            total,
+            date,
+        );
+
+        ordersList.appendChild(card);
+    });
+}
+
+
+async function loadOrders(force = false) {
+    if (!telegramId) {
+        ordersLoading.classList.add(
+            "status-hidden",
+        );
+
+        ordersLoading.hidden = true;
+        ordersData = [];
+        renderOrders();
+
+        return;
+    }
+
+    if (ordersRequestInProgress) {
+        return;
+    }
+
+    if (ordersLoaded && !force) {
+        return;
+    }
+
+    ordersRequestInProgress = true;
+    refreshOrdersButton.disabled = true;
+
+    if (!ordersLoaded) {
+        ordersLoading.classList.remove(
+            "status-hidden",
+        );
+
+        ordersLoading.hidden = false;
+    }
+
+    try {
+        ordersData = await requestJson(
+            `/orders/history?telegram_id=${telegramId}`,
+        );
+
+        ordersLoaded = true;
+        renderOrders();
+    } catch (error) {
+        console.error(error);
+        showMessage(error.message);
+    } finally {
+        ordersRequestInProgress = false;
+        refreshOrdersButton.disabled = false;
+
+        ordersLoading.classList.add(
+            "status-hidden",
+        );
+
+        ordersLoading.hidden = true;
+    }
+}
 
 initializeApp();
