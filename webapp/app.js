@@ -1556,4 +1556,21 @@ async function loadOrders(force = false) {
     }
 }
 
+setInterval(
+    () => {
+        const isOrdersPageOpen =
+            !ordersPage.classList.contains(
+                "page-hidden",
+            );
+
+        if (
+            isOrdersPageOpen &&
+            document.visibilityState === "visible"
+        ) {
+            loadOrders(true);
+        }
+    },
+    15000,
+);
+
 initializeApp();
