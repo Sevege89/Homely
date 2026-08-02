@@ -1,7 +1,7 @@
 """create users table
 
 Revision ID: 8aae470d702b
-Revises:
+Revises: 4f1a2b3c4d5e
 Create Date: 2026-07-22 22:50:34.242437
 """
 
@@ -12,7 +12,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "8aae470d702b"
-down_revision: Union[str, Sequence[str], None] = None
+down_revision: Union[str, Sequence[str], None] = "4f1a2b3c4d5e"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
