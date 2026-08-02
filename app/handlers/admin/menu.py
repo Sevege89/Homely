@@ -143,19 +143,6 @@ async def open_category_settings(
         )
 
 
-@router.callback_query(F.data == "admin_create_category")
-async def create_category_stub(
-    callback: CallbackQuery,
-    state: FSMContext,
-) -> None:
-    await state.clear()
-
-    await callback.answer(
-        "Создание категории пока доступно через старый раздел категорий",
-        show_alert=True,
-    )
-
-
 async def show_admin_menu(message: Message) -> None:
     category_service = CategoryService()
     dish_service = DishService()

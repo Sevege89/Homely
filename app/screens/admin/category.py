@@ -92,6 +92,68 @@ class AdminCategoryScreen:
         )
 
     @staticmethod
+    def build_create_cancel_keyboard() -> InlineKeyboardMarkup:
+        return InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(
+                        text="❌ Отмена",
+                        callback_data="admin_menu",
+                    )
+                ]
+            ]
+        )
+
+    @staticmethod
+    def build_create_icon_keyboard() -> InlineKeyboardMarkup:
+        keyboard = []
+
+        row = []
+        for index, icon in enumerate(CATEGORY_ICONS, start=1):
+            row.append(
+                InlineKeyboardButton(
+                    text=icon,
+                    callback_data=f"admin_create_category_icon:{icon}",
+                )
+            )
+
+            if index % 4 == 0:
+                keyboard.append(row)
+                row = []
+
+        if row:
+            keyboard.append(row)
+
+        keyboard.append(
+            [
+                InlineKeyboardButton(
+                    text="❌ Без иконки",
+                    callback_data="admin_create_category_icon:none",
+                )
+            ]
+        )
+
+        keyboard.append(
+            [
+                InlineKeyboardButton(
+                    text="⌨️ Своя иконка",
+                    callback_data="admin_create_category_custom_icon",
+                )
+            ]
+        )
+
+        keyboard.append(
+            [
+                InlineKeyboardButton(
+                    text="⬅️ Назад",
+                    callback_data="admin_menu",
+                )
+            ]
+        )
+
+        return InlineKeyboardMarkup(inline_keyboard=keyboard)
+
+    @staticmethod
     def build_icon_keyboard(category_id: int) -> InlineKeyboardMarkup:
         keyboard = []
 
