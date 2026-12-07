@@ -134,4 +134,8 @@ These defects are based on issues actually encountered during implementation/dep
 **Steps:** `curl.exe -i https://homely-production-7bdf.up.railway.app/dishes/1/`
 **Actual:** 307 with Location `http://homely-production-7bdf.up.railway.app/dishes/1`.
 **Expected:** any redirect from an HTTPS endpoint preserves HTTPS (or the route is handled directly).
-**Status:** Open / deferred; not rechecked after frontend fix.
+**Fix:** Railway environment proxy trust configured via `FORWARDED_ALLOW_IPS`.
+
+**Retest (2026-12-07):** `GET /dishes/1/` returned 307 with HTTPS Location; canonical URL returned 200; following the redirect returned 200 with three dishes. Regression test `tests/e2e/test_redirects.py::test_dishes_redirect_preserves_https` passed locally, as did the full 12-test suite.
+
+**Status:** Closed for the verified Railway scenario; CI regression run pending. Proxy trust must be reviewed if the network topology changes.
