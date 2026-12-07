@@ -28,6 +28,19 @@ jobs:
           python-version: '3.14'
       - name: Install test dependencies
         run: python -m pip install -r requirements-dev.txt
+      - name: Wait for API readiness
+        run: |
+          for attempt in {1..6}; do
+            echo "Health check attempt $attempt"
+            if curl --fail --silent --show-error --connect-timeout 5 --max-time 15 "$HOMELY_BASE_URL/health"; then
+              echo "API is ready"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "API is not ready"
+          exit 1
+
       - name: Run read-only API tests
         run: python -m pytest -m "smoke or security" -v --alluredir=allure-results --clean-alluredir --junitxml=junit.xml
       - name: Upload raw test evidence
