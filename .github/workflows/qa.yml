@@ -1,0 +1,63 @@
+name: API smoke and security
+
+on:
+  push:
+    branches: [refactor/admin-panel-structure, main]
+    paths:
+      - 'app/**'
+      - 'webapp/**'
+      - 'tests/**'
+      - 'pytest.ini'
+      - 'requirements-dev.txt'
+      - '.github/workflows/qa.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOMELY_BASE_URL: https://homely-production-7bdf.up.railway.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-dev.txt
+      - name: Run read-only API tests
+        run: python -m pytest -m "smoke or security" -v --alluredir=allure-results --clean-alluredir --junitxml=junit.xml
+      - name: Upload raw test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-results
+          path: |
+            allure-results/
+            junit.xml
+          if-no-files-found: warn
+      - name: Set up Java for Allure Report 2
+        if: ${{ always() && hashFiles('allure-results/*-result.json') != '' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Node.js for Allure CLI
+        if: ${{ always() && hashFiles('allure-results/*-result.json') != '' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate Allure HTML report
+        if: ${{ always() && hashFiles('allure-results/*-result.json') != '' }}
+        run: |
+          npm install -g allure-commandline@2.29.0
+          allure generate allure-results --clean -o allure-report
+      - name: Upload HTML report
+        if: ${{ always() && hashFiles('allure-report/index.html') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-report
+          path: allure-report/
