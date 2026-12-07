@@ -1023,7 +1023,7 @@ async function selectCategory(category) {
 
     try {
         dishes = await requestJson(
-            `/dishes/${category.id}/`,
+            `/dishes/${category.id}`,
         );
 
         renderDishes();
